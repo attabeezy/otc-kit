@@ -24,7 +24,7 @@ Scanner results come from `scripts/scanner_accuracy.py` and `scripts/scan_subjec
     uv sync
     uv run o2c demo            # offline, no API key: scan and score the fixtures
     uv run o2c scan path/to/repo
-    uv run pytest -q           # 28 tests; 5 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
+    uv run pytest -q           # 28 tests; 4 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
 
 Live runs (cost money, not run yet): copy `.env.example` to `.env`, add keys, then
 `uv run python scripts/run_ibn_arm.py --arm <arm> --clone <ibn-llm clone> --limit 5 --live`. The
