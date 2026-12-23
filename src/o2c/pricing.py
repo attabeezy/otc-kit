@@ -1,0 +1,50 @@
+"""Price table (USD per million tokens) and cost from usage.
+
+Sources: DECISIONS.md "Verified facts" (claude-api skill model table cached 2026-11-03; OpenRouter
+models API checked 2026-12-23) and the lead's brief for openai/gpt-4.1-nano.
+Claude cache reads are billed at 0.1x input and 5-minute cache writes at 1.25x input.
+Claude Haiku 5.5 has a second rate card ($0.50 / $2.50) for prompts over 100K tokens.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Price:
+    input: float
+    output: float
+    provider: str
+    long_prompt: tuple[int, float, float] | None = None  # (threshold tokens, input, output)
+
+
+PRICES: dict[str, Price] = {
+    "claude-haiku-5-5": Price(0.10, 0.50, "anthropic", (100_000, 0.50, 2.50)),
+    "claude-sonnet-5-5": Price(2.00, 10.00, "anthropic"),
+    "claude-haiku-4-5": Price(1.00, 5.00, "anthropic"),
+    "anthropic/claude-haiku-4.5": Price(1.00, 5.00, "openrouter"),
+    "openai/gpt-4.1-nano": Price(0.10, 0.40, "openrouter"),
+}
+
+
+def cost_usd(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_read_tokens: int = 0,
+    cache_write_tokens: int = 0,
+) -> float:
+    if model not in PRICES:
+        raise KeyError(f"no price for model {model!r}")
+    p = PRICES[model]
+    rate_in, rate_out = p.input, p.output
+    prompt = input_tokens + cache_read_tokens + cache_write_tokens
+    if p.long_prompt and prompt > p.long_prompt[0]:
+        rate_in, rate_out = p.long_prompt[1], p.long_prompt[2]
+    total = input_tokens * rate_in + output_tokens * rate_out
+    if p.provider == "anthropic":
+        total += cache_read_tokens * rate_in * 0.1 + cache_write_tokens * rate_in * 1.25
+    else:
+        total += (cache_read_tokens + cache_write_tokens) * rate_in
+    return total / 1_000_000
