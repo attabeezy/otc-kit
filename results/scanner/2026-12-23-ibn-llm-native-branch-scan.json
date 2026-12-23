@@ -1,0 +1,19 @@
+{
+  "study": "scanner",
+  "script": "scripts/scan_subject.py",
+  "git_commit": "9ca1caf",
+  "date": "2026-12-23",
+  "subject": "ibn-llm-native-branch",
+  "subject_commit": "d458e65",
+  "models": [],
+  "provider": "none",
+  "cost_usd": 0.0,
+  "scan": {
+    "root": "<ibn-llm-native-branch clone>",
+    "files_scanned": 52,
+    "clients": [],
+    "call_sites": [],
+    "wrappers": [],
+    "errors": []
+  }
+}
