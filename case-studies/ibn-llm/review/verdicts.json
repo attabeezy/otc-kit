@@ -15,7 +15,7 @@
     "grader_false_positive": "the evaluator marks a rule right that the review finds wrong",
     "uncertain": "not resolved without running the controller"
   },
-  "method": "Each disagreement compared field by field (flattened diff) against the intent and the gold rule; action order checked where the diff showed only priority; rep 1 and 2 correctness checked to flag sampling variation. Controller syntax claims (Floodlight enqueue, ODL queue-id, OpenFlow eth_type prerequisite) come from the reviewer's knowledge of these APIs and were not checked against a running controller.",
+  "method": "Each disagreement compared field by field (flattened diff) against the intent and the gold rule; action order checked where the diff showed only priority; rep 1 and 2 correctness checked to flag sampling variation. Floodlight action syntax was checked against Floodlight's ActionUtils.java and loxigen's OpenFlow definitions (enqueue-review.json). The ODL queue-id and OpenFlow eth_type claims come from the reviewer's knowledge and were not checked against documentation or a running controller.",
   "pairs": [
     {
       "baseline": "N1_old_route_haiku45",
@@ -71,27 +71,47 @@
         },
         {
           "item_id": "floodlight-022",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "N3 uses 'enqueue=2:0' (port:queue), the Floodlight static flow pusher's OpenFlow 1.0 enqueue action; N2 and the gold use 'set_queue=0,output=2'. Same behaviour; the evaluator does not know the enqueue form."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:0'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "N3 uses 'enqueue=2:0' (port:queue), the Floodlight static flow pusher's OpenFlow 1.0 enqueue action; N2 and the gold use 'set_queue=0,output=2'. Same behaviour; the evaluator does not know the enqueue form."
+          }
         },
         {
           "item_id": "floodlight-029",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "Same enqueue-form difference as floodlight-022."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:0'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "Same enqueue-form difference as floodlight-022."
+          }
         },
         {
           "item_id": "floodlight-030",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "Same enqueue-form difference as floodlight-022."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:1'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "Same enqueue-form difference as floodlight-022."
+          }
         },
         {
           "item_id": "floodlight-036",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "Same enqueue-form difference as floodlight-022."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=3:2'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "Same enqueue-form difference as floodlight-022."
+          }
         },
         {
           "item_id": "odl-004",
@@ -179,27 +199,47 @@
         },
         {
           "item_id": "floodlight-022",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "N3 uses the enqueue form (see N2 vs N3). V1 is right here in rep 0 only."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:0'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "N3 uses the enqueue form (see N2 vs N3). V1 is right here in rep 0 only."
+          }
         },
         {
           "item_id": "floodlight-029",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "Enqueue form, as above."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:0'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "Enqueue form, as above."
+          }
         },
         {
           "item_id": "floodlight-030",
-          "verdict": "equivalent",
-          "grader": "grader_false_negative",
-          "note": "Enqueue form, as above."
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=2:1'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target.",
+          "previous": {
+            "verdict": "equivalent",
+            "grader": "grader_false_negative",
+            "note": "Enqueue form, as above."
+          }
         },
         {
           "item_id": "floodlight-036",
-          "verdict": "candidate_better",
-          "grader": "grader_false_negative",
-          "note": "V1 adds in_port=3 (the output interface written as an input match), which is wrong. N3 uses the enqueue form and is otherwise right."
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "Revised 2026-12-23 after checking documentation (see enqueue-review.json). N3 uses 'enqueue=3:2'. In Floodlight's static entry pusher this builds an OFActionEnqueue, and OpenFlow 1.3 has no enqueue action: of_action_enqueue is defined in loxigen's standard-1.0 and not in standard-1.3. ibn-llm targets OpenFlow 1.3, so N3's rule cannot be installed on the target; the gold's 'set_queue,output' is the OpenFlow 1.3 form. The evaluator's 'wrong' is correct for this target. V1 also adds a wrong in_port=3, so neither rule is right.",
+          "previous": {
+            "verdict": "candidate_better",
+            "grader": "grader_false_negative",
+            "note": "V1 adds in_port=3 (the output interface written as an input match), which is wrong. N3 uses the enqueue form and is otherwise right."
+          }
         },
         {
           "item_id": "odl-004",
@@ -383,5 +423,8 @@
         }
       ]
     }
+  ],
+  "revisions": [
+    "2026-12-23: 8 Floodlight enqueue verdicts revised from 'equivalent / evaluator false negative' to 'wrong for the OpenFlow 1.3 target / evaluator consistent' after a documentation check; the earlier verdicts relied on the reviewer's memory of Floodlight syntax and did not account for the OpenFlow version. The previous verdicts are kept under 'previous'."
   ]
 }

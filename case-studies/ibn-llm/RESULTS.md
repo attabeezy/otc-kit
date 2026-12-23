@@ -58,19 +58,26 @@ not run them.
 | Pair | Differ | Equivalent | Candidate better | Baseline better | Both wrong | Evaluator wrong |
 | --- | --- | --- | --- | --- | --- | --- |
 | N1 vs N2 (code) | 6 of 30 | 3 | 1 | 0 | 2 | 0 |
-| N2 vs N3 (model) | 16 of 30 | 8 | 6 | 1 | 1 | 6 |
-| V1 vs N3 (vendor) | 17 of 30 | 6 | 10 | 0 | 1 | 5 |
+| N2 vs N3 (model) | 16 of 30 | 4 | 6 | 5 | 1 | 2 |
+| V1 vs N3 (vendor) | 17 of 30 | 3 | 9 | 3 | 2 | 1 |
 | V1 vs V3 (vendor) | 18 of 30 | 5 | 9 | 1 | 3 | 1 (2 uncertain) |
 
 Review findings:
 
 - **N1 vs N2.** None of the six differences comes from the migration. The one "candidate better"
   item (ryu-049) is sampling variation: N2 itself gets it wrong in rep 1.
-- **Floodlight `enqueue`.** Haiku 5.5 writes Floodlight queue actions as `enqueue=port:queue`, an
-  OpenFlow 1.0 form; the gold uses `set_queue=..,output=..`. The evaluator marks every `enqueue`
-  output wrong: 15 of N3's 178 rep-0 headline outputs, against 3 for V1. The 4 in the sample were
-  otherwise correct. The other 11 were not reviewed. N3's headline score is therefore a lower
-  bound.
+- **Floodlight `enqueue`.** Haiku 5.5 writes Floodlight queue actions as `enqueue=port:queue`.
+  - This is an OpenFlow 1.0 action. OpenFlow 1.3 has no enqueue (loxigen `standard-1.0` vs
+    `standard-1.3`), and ibn-llm targets OpenFlow 1.3 (`src/controller/runtime.py`).
+  - So the evaluator's "wrong" is right for this project.
+  - All 15 such N3 outputs in rep 0 were reviewed (`review/enqueue-review.json`, sources cited
+    there). 14 would be valid on an OpenFlow 1.0 switch. One also uses `set_vlan_id`, which is not
+    a Floodlight action key.
+  - Sensitivity only, not a headline number: on an OpenFlow 1.0 target, N3's rep 0 would be 144 of
+    178 instead of 130.
+  - Correction: an earlier version of this review called these evaluator false negatives. That came
+    from the reviewer's memory of Floodlight syntax and ignored the OpenFlow version; the
+    documentation check reversed it.
 - **IPv6.** The ONOS semantic check returns `SCHEMA_ERROR` on IPv6 criteria, so those items count
   as correct only on an exact match, priority included (onos-039).
 - **False positive.** One: ryu-038, where N2 omits the `eth_type` prerequisite that OpenFlow
