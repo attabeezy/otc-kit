@@ -119,14 +119,14 @@ def render_results(
         if diffs:
             lines += [
                 "",
-                f"| Item | {base} correct | {cand} correct | {cand} error |",
+                f"| Item | {base} correct | {cand} correct | {cand} error or grader category |",
                 "| --- | --- | --- | --- |",
             ]
             for item in diffs[:max_diff_items]:
                 gb, gc = (b[item].get("grade") or {}), (c[item].get("grade") or {})
                 lines.append(
                     f"| {item} | {gb.get('correct')} | {gc.get('correct')} | "
-                    f"{c[item].get('error_type') or ''} |"
+                    f"{c[item].get('error_type') or gc.get('error_type') or ''} |"
                 )
             if len(diffs) > max_diff_items:
                 lines.append(f"| ... {len(diffs) - max_diff_items} more | | | |")

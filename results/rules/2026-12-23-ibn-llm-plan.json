@@ -1,0 +1,215 @@
+[
+  {
+    "file": "src/verify_llm_access.py",
+    "blocked": true,
+    "sites": [
+      {
+        "file": "src/verify_llm_access.py",
+        "line": 12,
+        "api": "openai.chat.completions.create",
+        "function": null,
+        "model": "anthropic/claude-haiku-4.5",
+        "target_model": "claude-haiku-4-5",
+        "status": "blocked",
+        "risk": "high",
+        "tests": [],
+        "actions": [
+          {
+            "kind": "auto",
+            "target": "call",
+            "change": "chat.completions.create to messages.create",
+            "row": 1,
+            "line": 12
+          },
+          {
+            "kind": "auto",
+            "target": "model",
+            "change": "model 'anthropic/claude-haiku-4.5' to 'claude-haiku-4-5'",
+            "row": 3,
+            "line": 12
+          },
+          {
+            "kind": "auto",
+            "target": "choices[0].message.content",
+            "change": "join the text blocks of response.content",
+            "row": 25,
+            "line": 17
+          },
+          {
+            "kind": "stop",
+            "target": "tests",
+            "change": "no test mentions this function; add one before changing the call",
+            "row": null,
+            "line": 12
+          }
+        ]
+      }
+    ],
+    "clients": [
+      {
+        "kind": "auto",
+        "target": "client",
+        "change": "OpenAI(...) to anthropic.Anthropic(); drops api_key, base_url (key now from ANTHROPIC_API_KEY)",
+        "row": 1,
+        "line": 11
+      }
+    ],
+    "imports": [
+      {
+        "kind": "auto",
+        "target": "import",
+        "change": "add import anthropic",
+        "row": 1,
+        "line": 2
+      }
+    ]
+  },
+  {
+    "file": "src/conflict/legacy/parse_rule.py",
+    "blocked": true,
+    "sites": [
+      {
+        "file": "src/conflict/legacy/parse_rule.py",
+        "line": 284,
+        "api": "openai.chat.completions.create",
+        "function": "_parse_via_llm",
+        "model": "anthropic/claude-haiku-4.5",
+        "target_model": "claude-haiku-4-5",
+        "status": "blocked",
+        "risk": "high",
+        "tests": [],
+        "actions": [
+          {
+            "kind": "auto",
+            "target": "call",
+            "change": "chat.completions.create to messages.create",
+            "row": 1,
+            "line": 284
+          },
+          {
+            "kind": "auto",
+            "target": "model",
+            "change": "model 'anthropic/claude-haiku-4.5' to 'claude-haiku-4-5'",
+            "row": 3,
+            "line": 284
+          },
+          {
+            "kind": "auto",
+            "target": "messages",
+            "change": "move the system message to system=",
+            "row": 4,
+            "line": 284
+          },
+          {
+            "kind": "auto",
+            "target": "choices[0].message.content",
+            "change": "join the text blocks of response.content",
+            "row": 25,
+            "line": 292
+          },
+          {
+            "kind": "stop",
+            "target": "tests",
+            "change": "no test mentions this function; add one before changing the call",
+            "row": null,
+            "line": 284
+          }
+        ]
+      }
+    ],
+    "clients": [
+      {
+        "kind": "auto",
+        "target": "client",
+        "change": "OpenAI(...) to anthropic.Anthropic(); drops api_key, base_url (key now from ANTHROPIC_API_KEY)",
+        "row": 1,
+        "line": 274
+      }
+    ],
+    "imports": [
+      {
+        "kind": "auto",
+        "target": "import",
+        "change": "add import anthropic",
+        "row": 1,
+        "line": 270
+      }
+    ]
+  },
+  {
+    "file": "src/parser/intent_parser.py",
+    "blocked": false,
+    "sites": [
+      {
+        "file": "src/parser/intent_parser.py",
+        "line": 336,
+        "api": "openai.chat.completions.create",
+        "function": "translate_intent",
+        "model": "anthropic/claude-haiku-4.5",
+        "target_model": "claude-haiku-4-5",
+        "status": "needs_assist",
+        "risk": "medium",
+        "tests": [
+          "tests/test_operational_validation.py",
+          "tests/test_parser.py",
+          "tests/test_translation_semantics.py"
+        ],
+        "actions": [
+          {
+            "kind": "auto",
+            "target": "call",
+            "change": "chat.completions.create to messages.create",
+            "row": 1,
+            "line": 336
+          },
+          {
+            "kind": "assist",
+            "target": "response_format",
+            "change": "choose prompt-plus-validation or output_config.format (row 11/12)",
+            "row": 11,
+            "line": 336
+          },
+          {
+            "kind": "auto",
+            "target": "model",
+            "change": "constant OPENROUTER_MODEL 'anthropic/claude-haiku-4.5' to 'claude-haiku-4-5'",
+            "row": 3,
+            "line": 12
+          },
+          {
+            "kind": "auto",
+            "target": "messages",
+            "change": "move the system message to system=",
+            "row": 4,
+            "line": 336
+          },
+          {
+            "kind": "auto",
+            "target": "choices[0].message.content",
+            "change": "join the text blocks of response.content",
+            "row": 25,
+            "line": 346
+          }
+        ]
+      }
+    ],
+    "clients": [
+      {
+        "kind": "auto",
+        "target": "client",
+        "change": "OpenAI(...) to anthropic.Anthropic(); drops api_key, base_url (key now from ANTHROPIC_API_KEY)",
+        "row": 1,
+        "line": 322
+      }
+    ],
+    "imports": [
+      {
+        "kind": "auto",
+        "target": "import",
+        "change": "add import anthropic",
+        "row": 1,
+        "line": 7
+      }
+    ]
+  }
+]

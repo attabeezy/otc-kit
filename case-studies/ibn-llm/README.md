@@ -64,7 +64,7 @@ success, schema validity, exact agreement with the baseline, truncation and refu
 tokens and cost per item (`src/o2c/parity.py`). Plan: 3 repetitions per arm, every disagreement in a
 30-item sample reviewed by hand.
 
-Status: 5-item live pilot run on 2026-12-23 (section 6). Full sweeps not run. All code paths are
+Status: 5-item live pilot run on 2026-12-23 (section 6, `RESULTS.md`). Full sweeps not run. All code paths are
 also exercised offline with fake clients and replay (`tests/test_ibn_subject.py`).
 
 ## 4. Migrated code
@@ -106,6 +106,16 @@ Decisions in the migration:
 - Truncation and refusal now raise their own `ValueError` messages instead of surfacing as
   "non-JSON output". Both still count as parse failures; the kit reads `stop_reason` from the
   records either way.
+
+Rules versus the hand migration. `case-studies/ibn-llm/MIGRATION.md` is what `o2c plan` (the
+deterministic rules) proposes for f425ea5. It agrees with the branch on every mechanical edit:
+client, method, model ID, system message, and text-block join. It stops on two call sites that no
+test covers. The branch resolved those by adding `tests/test_legacy_llm_fallback.py` for
+`_parse_via_llm`; `verify_llm_access.py` is a one-off probe script, and it stayed without a test.
+The rules leave `response_format` to judgement, and the branch chose prompt plus
+`_validate_schema` (section 4). The branch also adds things the rules do not: per-model
+`max_tokens`/effort settings, a `model` argument, `stop_reason` checks for refusal and
+truncation, rewritten mocks in `tests/test_parser.py`, and the `anthropic` dependency.
 
 ## 5. Cost estimate (character-based, before the pilot) and proposed settings
 
