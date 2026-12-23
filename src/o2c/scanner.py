@@ -126,6 +126,7 @@ class _ModuleScanner:
         self.clients: list[ClientSite] = []
         self.calls: list[CallSite] = []
         self.call_nodes: list[tuple[ast.Call, CallSite]] = []
+        self.client_nodes: list[tuple[ast.Call, ClientSite]] = []
         self.wrappers: list[Wrapper] = []
 
     # ---- name resolution -------------------------------------------------
@@ -233,6 +234,7 @@ class _ModuleScanner:
                 line = getattr(node.func, "end_lineno", node.lineno) or node.lineno
                 site = ClientSite(self.file, line, cls, provider, base_url, target)
                 self.clients.append(site)
+                self.client_nodes.append((node, site))
                 if target:
                     if cls == "Router":
                         self.router_vars.add(target)

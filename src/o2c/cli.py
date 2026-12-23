@@ -37,6 +37,68 @@ def _cmd_demo() -> int:
     return 0
 
 
+def _cmd_plan(args: argparse.Namespace) -> int:
+    import subprocess
+
+    from o2c.report import render_migration
+    from o2c.rules import apply_source, plan_path
+
+    root = Path(args.path)
+    plans = plan_path(root, args.target_model, require_tests=not args.no_test_check)
+    md = render_migration(plans, args.title, args.label or str(root), args.target_model)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(md)
+    if args.json:
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json).write_text(json.dumps([fp.to_dict() for fp in plans], indent=2) + "\n")
+    print(md)
+    if args.apply:
+        if not root.is_dir():
+            print("--apply needs a directory inside a git work tree")
+            return 2
+        branch = subprocess.run(
+            ["git", "-C", str(root), "branch", "--show-current"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.strip()
+        if branch in ("", "main", "master"):
+            print(f"refusing to apply on branch {branch or '<none>'}; create a branch first")
+            return 2
+        for fp in plans:
+            if not fp.appliable:
+                print(f"skipped {fp.file}: blocked or client not converted")
+                continue
+            path = root / fp.file
+            src = path.read_text(encoding="utf-8")
+            out = apply_source(src, fp)
+            if out != src:
+                path.write_text(out, encoding="utf-8")
+                open_items = sum(a.kind == "assist" for a in fp.all_actions())
+                print(f"applied auto edits to {fp.file}; {open_items} assist items remain")
+    return 0
+
+
+def _cmd_results(args: argparse.Namespace) -> int:
+    from o2c.capture import load_records
+    from o2c.report import render_results
+
+    run_dir = Path(args.run_dir)
+    records = {p.stem: load_records(p) for p in sorted(run_dir.glob("*.jsonl"))}
+    pairs = [tuple(p.split(":", 1)) for p in args.pair]
+    classify = None
+    if args.subject == "ibn-llm":
+        from o2c.subjects.ibn_llm import classify
+    kwargs = {"classify": classify} if classify else {}
+    md = render_results(records, args.title, args.intro, pairs, **kwargs)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(md)
+    print(md)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="o2c", description=DESCRIPTION)
     sub = parser.add_subparsers(dest="command")
@@ -44,7 +106,33 @@ def main(argv: list[str] | None = None) -> int:
     p_scan = sub.add_parser("scan", help="Find OpenAI-style model calls in a Python tree.")
     p_scan.add_argument("path")
     p_scan.add_argument("--json", help="Write the full scan result as JSON to this path.")
+    p_plan = sub.add_parser("plan", help="Plan the migration of a Python tree (MIGRATION.md).")
+    p_plan.add_argument("path")
+    p_plan.add_argument("--target-model", default=None, help="Claude model for non-Claude models")
+    p_plan.add_argument("--title", default="Migration plan")
+    p_plan.add_argument("--label", default=None, help="How to name the source in the report")
+    p_plan.add_argument("--out", help="Write MIGRATION.md here")
+    p_plan.add_argument("--json", help="Write the plan as JSON here")
+    p_plan.add_argument(
+        "--no-test-check",
+        action="store_true",
+        help="Do not stop on call sites that no test mentions",
+    )
+    p_plan.add_argument(
+        "--apply", action="store_true", help="Apply auto edits in place (refuses on main/master)"
+    )
+    p_res = sub.add_parser("results", help="Write RESULTS.md from a directory of run records.")
+    p_res.add_argument("run_dir")
+    p_res.add_argument("--pair", action="append", default=[], help="BASELINE:CANDIDATE arms")
+    p_res.add_argument("--title", default="Results")
+    p_res.add_argument("--intro", default="")
+    p_res.add_argument("--subject", choices=["ibn-llm"], default=None)
+    p_res.add_argument("--out", help="Write RESULTS.md here")
     args = parser.parse_args(argv)
+    if args.command == "plan":
+        return _cmd_plan(args)
+    if args.command == "results":
+        return _cmd_results(args)
     if args.command == "demo":
         return _cmd_demo()
     if args.command == "scan":
