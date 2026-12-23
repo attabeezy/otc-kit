@@ -1,0 +1,24 @@
+{
+  "fixture": "f02_async_client.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 11,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4.1-nano",
+      "stream": false,
+      "async": true,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 7,
+      "class": "AsyncOpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

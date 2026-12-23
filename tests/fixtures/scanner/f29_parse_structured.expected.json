@@ -1,0 +1,24 @@
+{
+  "fixture": "f29_parse_structured.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 16,
+      "api": "openai.chat.completions.parse",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.parsed"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 12,
+      "class": "OpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

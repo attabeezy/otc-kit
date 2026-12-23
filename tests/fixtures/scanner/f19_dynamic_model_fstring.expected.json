@@ -1,0 +1,26 @@
+{
+  "fixture": "f19_dynamic_model_fstring.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "model": null,
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 5,
+      "class": "OpenAI",
+      "provider": "openrouter"
+    }
+  ],
+  "wrappers": [
+    "run"
+  ]
+}

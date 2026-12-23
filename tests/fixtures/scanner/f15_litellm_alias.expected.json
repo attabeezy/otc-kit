@@ -1,0 +1,18 @@
+{
+  "fixture": "f15_litellm_alias.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 7,
+      "api": "litellm.completion",
+      "model": "gpt-4o",
+      "stream": true,
+      "async": false,
+      "fields": [
+        "choices[0].delta.content"
+      ]
+    }
+  ],
+  "clients": [],
+  "wrappers": []
+}

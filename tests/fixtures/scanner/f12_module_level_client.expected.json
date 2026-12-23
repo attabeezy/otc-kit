@@ -1,0 +1,18 @@
+{
+  "fixture": "f12_module_level_client.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 7,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [],
+  "wrappers": []
+}

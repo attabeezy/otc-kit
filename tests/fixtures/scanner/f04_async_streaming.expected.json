@@ -1,0 +1,25 @@
+{
+  "fixture": "f04_async_streaming.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o-mini",
+      "stream": true,
+      "async": true,
+      "fields": [
+        "choices[0].delta.content",
+        "choices[0].finish_reason"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 7,
+      "class": "AsyncOpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

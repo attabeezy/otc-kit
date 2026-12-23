@@ -1,0 +1,35 @@
+{
+  "fixture": "f20_multiple_calls.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    },
+    {
+      "line": 14,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "usage.total_tokens",
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 5,
+      "class": "OpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

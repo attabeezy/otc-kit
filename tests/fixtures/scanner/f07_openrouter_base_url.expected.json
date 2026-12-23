@@ -1,0 +1,24 @@
+{
+  "fixture": "f07_openrouter_base_url.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 13,
+      "api": "openai.chat.completions.create",
+      "model": "anthropic/claude-haiku-4.5",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 9,
+      "class": "OpenAI",
+      "provider": "openrouter"
+    }
+  ],
+  "wrappers": []
+}

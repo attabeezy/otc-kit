@@ -1,0 +1,24 @@
+{
+  "fixture": "f09_env_base_url.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 11,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 7,
+      "class": "OpenAI",
+      "provider": "dynamic"
+    }
+  ],
+  "wrappers": []
+}

@@ -1,0 +1,13 @@
+{
+  "fixture": "f26_negative_other_endpoints.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [],
+  "clients": [
+    {
+      "line": 8,
+      "class": "OpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

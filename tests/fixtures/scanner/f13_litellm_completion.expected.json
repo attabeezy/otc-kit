@@ -1,0 +1,18 @@
+{
+  "fixture": "f13_litellm_completion.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 7,
+      "api": "litellm.completion",
+      "model": "anthropic/claude-haiku-4-5",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [],
+  "wrappers": []
+}

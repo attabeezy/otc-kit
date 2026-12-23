@@ -1,0 +1,26 @@
+{
+  "fixture": "f08_openrouter_const.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [
+    {
+      "line": 12,
+      "api": "openai.chat.completions.create",
+      "model": "openai/gpt-4.1-nano",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "usage.prompt_tokens",
+        "usage.completion_tokens",
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 8,
+      "class": "OpenAI",
+      "provider": "openrouter"
+    }
+  ],
+  "wrappers": []
+}

@@ -1,0 +1,7 @@
+{
+  "fixture": "f25_negative_anthropic.py",
+  "labelled_by": "hand, before the scanner was written",
+  "call_sites": [],
+  "clients": [],
+  "wrappers": []
+}
