@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--limit", type=int, default=None, help="first N items (pilot)")
     p.add_argument("--headline-only", action="store_true")
+    p.add_argument("--item-ids", default=None, help="comma-separated item IDs (overrides --limit)")
     p.add_argument("--sweep-id", default=None)
     p.add_argument("--out", type=Path, default=None)
     p.add_argument(
@@ -56,7 +57,16 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     arm = ARMS[args.arm]
-    items = load_items(headline_only=args.headline_only)[: args.limit]
+    items = load_items(headline_only=args.headline_only)
+    if args.item_ids:
+        wanted = args.item_ids.split(",")
+        by_id = {it["item_id"]: it for it in items}
+        missing = [i for i in wanted if i not in by_id]
+        if missing:
+            p.error(f"unknown or excluded item IDs: {missing}")
+        items = [by_id[i] for i in wanted]
+    else:
+        items = items[: args.limit]
     sweep = args.sweep_id or f"ibn-{utc_now():%Y%m%d-%H%M%S}"
     out = args.out or REPO_ROOT / "runs" / sweep / f"{arm.arm_id}.jsonl"
     module = load_subject_module(args.clone, arm.ref)
