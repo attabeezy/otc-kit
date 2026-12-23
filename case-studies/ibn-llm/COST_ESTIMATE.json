@@ -1,0 +1,409 @@
+{
+  "kind": "estimate (character-based, not measured)",
+  "script": "scripts/estimate_ibn_cost.py",
+  "kit_commit": "ba2f75e",
+  "date": "2026-12-23",
+  "subject_commit": {
+    "o2c/test-openai-source-model": "91563e4",
+    "o2c/native-anthropic": "d458e65",
+    "master": "f425ea5"
+  },
+  "rows": [
+    {
+      "plan": "pilot",
+      "shared_with": null,
+      "arm": "V1_openai_source",
+      "model": "openai/gpt-4.1-nano",
+      "provider": "openrouter",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 512,
+      "input_tokens": 1065,
+      "output_tokens": {
+        "low": 162,
+        "mid": 162,
+        "high": 2560
+      },
+      "cost_usd": {
+        "low": 0.00017130000000000002,
+        "mid": 0.00017130000000000002,
+        "high": 0.0011305
+      }
+    },
+    {
+      "plan": "pilot",
+      "shared_with": "N3_new_code_haiku55",
+      "arm": "V2_haiku55_native",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 4096,
+      "input_tokens": 1373,
+      "output_tokens": {
+        "low": 211,
+        "mid": 1711,
+        "high": 20480
+      },
+      "cost_usd": {
+        "low": 0.00024280000000000002,
+        "mid": 0.0009928,
+        "high": 0.010377299999999999
+      }
+    },
+    {
+      "plan": "pilot",
+      "shared_with": null,
+      "arm": "V3_sonnet55_native",
+      "model": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 4096,
+      "input_tokens": 1373,
+      "output_tokens": {
+        "low": 211,
+        "mid": 1711,
+        "high": 20480
+      },
+      "cost_usd": {
+        "low": 0.004856,
+        "mid": 0.019856,
+        "high": 0.207546
+      }
+    },
+    {
+      "plan": "pilot",
+      "shared_with": null,
+      "arm": "N1_old_route_haiku45",
+      "model": "anthropic/claude-haiku-4.5",
+      "provider": "openrouter",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 512,
+      "input_tokens": 1065,
+      "output_tokens": {
+        "low": 162,
+        "mid": 162,
+        "high": 2560
+      },
+      "cost_usd": {
+        "low": 0.001875,
+        "mid": 0.001875,
+        "high": 0.013865
+      }
+    },
+    {
+      "plan": "pilot",
+      "shared_with": null,
+      "arm": "N2_new_code_haiku45",
+      "model": "claude-haiku-4-5",
+      "provider": "anthropic",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 512,
+      "input_tokens": 1065,
+      "output_tokens": {
+        "low": 162,
+        "mid": 162,
+        "high": 2560
+      },
+      "cost_usd": {
+        "low": 0.001875,
+        "mid": 0.001875,
+        "high": 0.013865
+      }
+    },
+    {
+      "plan": "pilot",
+      "shared_with": null,
+      "arm": "N3_new_code_haiku55",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 5,
+      "reps": 1,
+      "calls": 5,
+      "max_tokens": 4096,
+      "input_tokens": 1373,
+      "output_tokens": {
+        "low": 211,
+        "mid": 1711,
+        "high": 20480
+      },
+      "cost_usd": {
+        "low": 0.00024280000000000002,
+        "mid": 0.0009928,
+        "high": 0.010377299999999999
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": null,
+      "arm": "V1_openai_source",
+      "model": "openai/gpt-4.1-nano",
+      "provider": "openrouter",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 512,
+      "input_tokens": 154740,
+      "output_tokens": {
+        "low": 37959,
+        "mid": 37959,
+        "high": 310272
+      },
+      "cost_usd": {
+        "low": 0.0306576,
+        "mid": 0.0306576,
+        "high": 0.13958279999999998
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": "N3_new_code_haiku55",
+      "arm": "V2_haiku55_native",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 4096,
+      "input_tokens": 199707,
+      "output_tokens": {
+        "low": 49365,
+        "mid": 231165,
+        "high": 2482176
+      },
+      "cost_usd": {
+        "low": 0.223266,
+        "mid": 0.677766,
+        "high": 6.3052935
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": null,
+      "arm": "V3_sonnet55_native",
+      "model": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 4096,
+      "input_tokens": 199707,
+      "output_tokens": {
+        "low": 49365,
+        "mid": 231165,
+        "high": 2482176
+      },
+      "cost_usd": {
+        "low": 0.893064,
+        "mid": 2.711064,
+        "high": 25.221174
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": null,
+      "arm": "N1_old_route_haiku45",
+      "model": "anthropic/claude-haiku-4.5",
+      "provider": "openrouter",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 512,
+      "input_tokens": 154740,
+      "output_tokens": {
+        "low": 37959,
+        "mid": 37959,
+        "high": 310272
+      },
+      "cost_usd": {
+        "low": 0.344535,
+        "mid": 0.344535,
+        "high": 1.7061
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": null,
+      "arm": "N2_new_code_haiku45",
+      "model": "claude-haiku-4-5",
+      "provider": "anthropic",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 512,
+      "input_tokens": 154740,
+      "output_tokens": {
+        "low": 37959,
+        "mid": 37959,
+        "high": 310272
+      },
+      "cost_usd": {
+        "low": 0.344535,
+        "mid": 0.344535,
+        "high": 1.7061
+      }
+    },
+    {
+      "plan": "full",
+      "shared_with": null,
+      "arm": "N3_new_code_haiku55",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 202,
+      "reps": 3,
+      "calls": 606,
+      "max_tokens": 4096,
+      "input_tokens": 199707,
+      "output_tokens": {
+        "low": 49365,
+        "mid": 231165,
+        "high": 2482176
+      },
+      "cost_usd": {
+        "low": 0.223266,
+        "mid": 0.677766,
+        "high": 6.3052935
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": null,
+      "arm": "V1_openai_source",
+      "model": "openai/gpt-4.1-nano",
+      "provider": "openrouter",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 512,
+      "input_tokens": 137352,
+      "output_tokens": {
+        "low": 34551,
+        "mid": 34551,
+        "high": 273408
+      },
+      "cost_usd": {
+        "low": 0.027555600000000003,
+        "mid": 0.027555600000000003,
+        "high": 0.12309840000000001
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": "N3_new_code_haiku55",
+      "arm": "V2_haiku55_native",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 4096,
+      "input_tokens": 177279,
+      "output_tokens": {
+        "low": 44916,
+        "mid": 205116,
+        "high": 2187264
+      },
+      "cost_usd": {
+        "low": 0.2009295,
+        "mid": 0.6014295,
+        "high": 5.5567995
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": null,
+      "arm": "V3_sonnet55_native",
+      "model": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 4096,
+      "input_tokens": 177279,
+      "output_tokens": {
+        "low": 44916,
+        "mid": 205116,
+        "high": 2187264
+      },
+      "cost_usd": {
+        "low": 0.803718,
+        "mid": 2.405718,
+        "high": 22.227198
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": null,
+      "arm": "N1_old_route_haiku45",
+      "model": "anthropic/claude-haiku-4.5",
+      "provider": "openrouter",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 512,
+      "input_tokens": 137352,
+      "output_tokens": {
+        "low": 34551,
+        "mid": 34551,
+        "high": 273408
+      },
+      "cost_usd": {
+        "low": 0.310107,
+        "mid": 0.310107,
+        "high": 1.504392
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": null,
+      "arm": "N2_new_code_haiku45",
+      "model": "claude-haiku-4-5",
+      "provider": "anthropic",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 512,
+      "input_tokens": 137352,
+      "output_tokens": {
+        "low": 34551,
+        "mid": 34551,
+        "high": 273408
+      },
+      "cost_usd": {
+        "low": 0.310107,
+        "mid": 0.310107,
+        "high": 1.504392
+      }
+    },
+    {
+      "plan": "headline",
+      "shared_with": null,
+      "arm": "N3_new_code_haiku55",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "items": 178,
+      "reps": 3,
+      "calls": 534,
+      "max_tokens": 4096,
+      "input_tokens": 177279,
+      "output_tokens": {
+        "low": 44916,
+        "mid": 205116,
+        "high": 2187264
+      },
+      "cost_usd": {
+        "low": 0.2009295,
+        "mid": 0.6014295,
+        "high": 5.5567995
+      }
+    }
+  ]
+}
