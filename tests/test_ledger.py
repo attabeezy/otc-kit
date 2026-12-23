@@ -13,7 +13,7 @@ def test_header_and_append(tmp_path):
     assert p.read_text().splitlines()[0] == ",".join(HEADER)
     (r,) = read_rows(p)
     assert r["provider"] == "anthropic" and r["cost_usd"] == "0.500000"
-    assert r["project"] == "openai-to-claude-kit"
+    assert r["project"] == "otc-kit"
 
 
 def test_rejects_bad_values(tmp_path):

@@ -1,5 +1,5 @@
 [project]
-name = "openai-to-claude-kit"
+name = "otc-kit"
 version = "0.1.0"
 description = "Switch providers with evidence, not hope."
 readme = "README.md"

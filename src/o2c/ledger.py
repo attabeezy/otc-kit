@@ -33,7 +33,7 @@ HEADER = [
     "cost_source",
     "note",
 ]
-PROJECT = "openai-to-claude-kit"
+PROJECT = "otc-kit"
 DEFAULT_LEDGER = REPO_ROOT / "ledger.csv"
 PROVIDERS = ("anthropic", "openrouter")
 COST_SOURCES = ("result_message", "api_usage_x_price", "openrouter_usage")

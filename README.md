@@ -1,4 +1,4 @@
-# openai-to-claude-kit
+# otc-kit
 
 Switch providers with evidence, not hope: find OpenAI-style model calls in a Python codebase, move
 them to the Claude Messages API one call site at a time, and measure whether behaviour held.
@@ -20,7 +20,7 @@ Scanner results come from `scripts/scanner_accuracy.py` and `scripts/scan_subjec
 
 ## Quick start
 
-    git clone <url> && cd openai-to-claude-kit
+    git clone <url> && cd otc-kit
     uv sync
     uv run o2c demo            # offline, no API key: scan and score the fixtures
     uv run o2c scan path/to/repo

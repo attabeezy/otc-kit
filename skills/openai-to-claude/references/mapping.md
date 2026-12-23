@@ -4,7 +4,7 @@ Scope: Python, `openai` SDK `chat.completions.create` (direct, via OpenRouter, o
 `anthropic` Python SDK `messages.create`. Checked on 2026-12-23. Target models: `claude-haiku-4-5`,
 `claude-haiku-5-5`, `claude-sonnet-5-5`.
 
-Every row names its source. Where the spec's mapping table (otc-kit/openai-to-claude-kit.md sec. 5)
+Every row names its source. Where the spec's mapping table (openai-to-claude-kit.md sec. 5)
 disagrees with DECISIONS.md, DECISIONS.md wins and the row says so.
 
 ## Sources
