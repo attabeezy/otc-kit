@@ -1,0 +1,49 @@
+{
+  "script": "scripts/build_ibn_inputs.py",
+  "kit_commit": "32c6169",
+  "date": "2026-12-23",
+  "subject": "ibn-llm",
+  "subject_commit": "f425ea5",
+  "upstream": {
+    "repository": "https://github.com/Muhammadkamrul/NetIntent",
+    "revision": "5d5a2377673893dc8a6585346e64272da43a54fc",
+    "directory": "GitHub NetIntent/Datasets",
+    "licence": "MIT, Copyright (c) 2025 Muhammadkamrul"
+  },
+  "files": [
+    {
+      "file": "data/ibnbench/Intent2Flow-Ryu.csv",
+      "sha256": "9adbb7adb54538b570c98b84b84b54d2ba88ef14e475e69a34fff6e4ca127810",
+      "sha256_lf_no_bom": "9adbb7adb54538b570c98b84b84b54d2ba88ef14e475e69a34fff6e4ca127810"
+    },
+    {
+      "file": "data/ibnbench/Intent2Flow-ONOS.csv",
+      "sha256": "4bbddd8a8fbc1031c37af3fa67a15f5513c64d0b1c90d4e9f5c1a8f590b4fe2d",
+      "sha256_lf_no_bom": "20284e5975465a6d078c819cbeee3e0e2d3eff8e48766e10695978ec9989f915"
+    },
+    {
+      "file": "data/ibnbench/Intent2Flow-ODL.csv",
+      "sha256": "88b743f72fff902e1b8e8d0a170ef9695a8138632ef0ff68ebfcf8c373febb81",
+      "sha256_lf_no_bom": "88b743f72fff902e1b8e8d0a170ef9695a8138632ef0ff68ebfcf8c373febb81"
+    },
+    {
+      "file": "data/ibnbench/Intent2Flow-Floodlight.csv",
+      "sha256": "2627fc47ed2d6445007693d942614efc6a71a44db5b9143068f61ea8f7f4c7c8",
+      "sha256_lf_no_bom": "2627fc47ed2d6445007693d942614efc6a71a44db5b9143068f61ea8f7f4c7c8"
+    }
+  ],
+  "counts": {
+    "items": 202,
+    "by_controller": {
+      "Ryu": 50,
+      "ONOS": 50,
+      "ODL": 52,
+      "Floodlight": 50
+    },
+    "gold_fails_parser_schema": 18,
+    "gold_not_semantically_canonical": 10,
+    "prompt_leak_verbatim_intent": 2,
+    "prompt_leak_same_gold_output": 4,
+    "headline_items": 178
+  }
+}
