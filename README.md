@@ -1,78 +1,120 @@
 # otc-kit
 
-Switch providers with evidence, not hope: find OpenAI-style model calls in a Python codebase, move
-them to the Claude Messages API one call site at a time, and measure whether behaviour held.
-
-Status: under construction. The scanner, mapping reference, capture/replay, parity metrics, ledger
-and the ibn-llm migration branch are built and tested offline. No live model runs yet.
+Move OpenAI-style chat completions calls in Python to the Claude Messages API, one call site at a
+time, and measure whether behaviour held.
 
 ## Results
 
-| Study | Result | Source |
-| --- | --- | --- |
-| Scanner on 30 hand-written fixtures (same author as the scanner) | 28 of 28 call sites found, 0 false positives; 24 of 24 clients; 35 of 35 response fields; 4 of 4 wrappers | `results/scanner/fixture-accuracy.md` |
-| Scanner on ibn-llm (`f425ea5`), checked against a text search | 3 of 3 call sites, 0 false positives (the spec names 2; the third is `src/verify_llm_access.py`) | `results/scanner/ibn-llm-scan.md` |
-| Scanner on agentdataset (`639999e`), checked against a text search | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
-| ibn-llm live pilot, all arms, 5 items x 1 run (cost and failure modes, not parity) | No truncation or refusals; native Haiku 4.5 fenced 5 of 5 JSON replies that came back bare through OpenRouter; spend $0.022 | `case-studies/ibn-llm/RESULTS.md` |
-| Rules on ibn-llm (`f425ea5`) | 3 call sites: 1 needs judgement (`response_format`), 2 stop because no test covers them; mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
-| ibn-llm parity, 178 headline items x 3 reps: old route (N1) vs native API, same model (N2) vs Haiku 5.5 (N3) | Correct vs labels, mean: N1 62.4%, N2 62.7%, N3 72.5%. The code change did not move correctness, but the route did change output shape: native Haiku 4.5 fenced 549 of 606 JSON replies, OpenRouter 0. No truncation or refusals | `case-studies/ibn-llm/RESULTS.md` |
-| Vendor case, 178 headline items x 3 reps: gpt-4.1-nano via OpenRouter (V1) vs Haiku 5.5 (V2 = N3) and Sonnet 5.5 (V3) | V1 49.1%, V2 72.5%, V3 78.5%. The evaluator misses Floodlight `enqueue` (15 Haiku 5.5 outputs in rep 0), so V2 is a lower bound | `case-studies/ibn-llm/RESULTS.md` |
+All live runs are from 2026-12-23. "Correct" means ibn-llm's own semantic evaluator accepted the
+output against the gold rule.
 
-Scanner results come from `scripts/scanner_accuracy.py` and `scripts/scan_subject.py`, both offline.
+The subject is ibn-llm, an intent-to-flow-rule parser. Two points matter for reading the table:
+
+- ibn-llm already called Claude (`anthropic/claude-haiku-4.5`) through OpenRouter with the OpenAI
+  SDK. Its native-API case (N1, N2, N3) is a route and SDK change, not a vendor change.
+- The OpenAI case (V1) is a test branch that points the original code at `openai/gpt-4.1-nano`. No
+  one shipped ibn-llm on an OpenAI model.
+
+| Study | Models | Runs | Result | Source |
+| --- | --- | --- | --- | --- |
+| Code change. N1: old code, OpenRouter. N2: migrated code, native API, same model | N1 `anthropic/claude-haiku-4.5` (OpenRouter), N2 `claude-haiku-4-5` | 178 headline items x 3 reps each (202 items run) | Correct: N1 62.4%, N2 62.7% (mean of reps); 109 items right in all 3 reps for both. No truncation, refusals or call errors | `case-studies/ibn-llm/RESULTS.md` |
+| Output shape after the route change (same model) | as above | 606 calls per arm | JSON replies wrapped in markdown fences: N1 0 of 606, N2 549 of 606. ibn-llm parsed them only because it already strips fences | `results/ibn-llm/sweep.md` |
+| Model change. N3: migrated code, newer model | `claude-haiku-5-5` | 178 x 3 | Correct 72.5% (130, 128 and 129 of 178) | `case-studies/ibn-llm/RESULTS.md` |
+| OpenAI case. V1: test branch, OpenRouter. V2 = N3. V3: migrated code, native API | V1 `openai/gpt-4.1-nano`, V2 `claude-haiku-5-5`, V3 `claude-sonnet-5-5` | 178 x 3 | Correct: V1 49.1%, V2 72.5%, V3 78.5% | `case-studies/ibn-llm/RESULTS.md` |
+| Disagreement review: 30-item sample, 4 arm pairs, by the builder agent (not a human) | as above | rep 0 | N1 vs N2: 6 differ, none caused by the migration. Evaluator wrong on 0 to 2 items per pair, 2 more uncertain | `case-studies/ibn-llm/review/verdicts.json` |
+| Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them. The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
+| Scanner on ibn-llm `f425ea5`, checked against a text search | none (offline) | 1 | 3 of 3 call sites, 0 false positives. The spec named 2; the third is `src/verify_llm_access.py` | `results/scanner/ibn-llm-scan.md` |
+| Scanner on agentdataset `639999e` (scan only, not migrated) | none (offline) | 1 | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
+| Scanner on 30 hand-written fixtures (same author as the scanner) | none (offline) | 1 | 28 of 28 call sites, 0 false positives; 24 of 24 clients; 35 of 35 response fields | `results/scanner/fixture-accuracy.md` |
+
+Sources: `results/ibn-llm/2026-12-23-sweep.json`, produced by `scripts/sweep_report.py` from
+records written by `scripts/run_ibn_arm.py`, and the scanner JSON in `results/scanner/`, produced
+by `scripts/scanner_accuracy.py` and `scripts/scan_subject.py`. Spend for all live runs, pilot
+included: Anthropic $1.91, OpenRouter $0.60 (`ledger.csv`).
 
 ## Quick start
 
     git clone <url> && cd otc-kit
     uv sync
-    uv run o2c demo            # offline, no API key: scan and score the fixtures
-    uv run o2c scan path/to/repo
-    uv run o2c plan path/to/repo --out MIGRATION.md   # rules: auto / assist / stop per call site
-    uv run o2c results runs/<sweep> --pair A:B --out RESULTS.md
+    uv run o2c demo            # offline, no API key: scan, rules diff, scanner score, saved sweep
     uv run pytest -q           # 71 tests; 4 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
 
-Live runs (cost money; the pilot and the parity sweeps have run, $2.51 in total): copy `.env.example` to `.env`, add keys, then
-`uv run python scripts/run_ibn_arm.py --arm <arm> --clone <ibn-llm clone> --limit 5 --live`. The
-script checks the ledger caps before the first call and writes a `ledger.csv` row afterwards.
+On your own code:
+
+    uv run o2c scan path/to/repo
+    uv run o2c plan path/to/repo --out MIGRATION.md     # auto / assist / stop per call site
+    uv run o2c plan path/to/repo --apply                # auto edits only; refuses on main/master
+    uv run o2c results runs/<sweep> --pair A:B --out RESULTS.md
+
+Live runs cost money. Copy `.env.example` to `.env` and add keys, then run for example
+`uv run python scripts/run_ibn_arm.py --arm N2_new_code_haiku45 --clone <ibn-llm clone> --limit 5 --live`.
+The script checks the ledger caps before the first call, stops at `--stop-usd`, and writes a
+`ledger.csv` row afterwards, even when the run fails part way.
 
 ## How it works
 
-    scanner.py   ast scan: clients (OpenAI, AsyncOpenAI, Azure, LiteLLM Router; base_url -> provider),
-                 calls (chat.completions.create/parse, litellm.completion/acompletion), params,
-                 model (literal, constant or dynamic), stream, async, response fields read, wrappers
-    mapping.md   request and response mapping, each row cited to the claude-api skill or DECISIONS.md
-    capture.py   swaps the client class the code builds for a recording client; one JSONL record per
-                 item (docs/RECORD_FORMAT.md); replay clients serve saved responses with no network
-    rules.py     mechanical edits (client, method, model ID, system message, dropped or renamed
-                 parameters, text-block join, usage fields) on ast byte offsets; everything else
-                 is marked assist or stop; `o2c plan --apply` refuses on main/master
-    report.py    MIGRATION.md from the rules plan, RESULTS.md from run records
-    parity.py    parse, schema, correctness vs labels, agreement, truncation, refusals, latency,
-                 tokens, cost per arm; ledger.py enforces per-provider caps
-    subjects/    ibn-llm arms: old code/old route, new code/same model, new code/new model, plus the
-                 OpenAI-source vendor case
+    repo --scan--> call sites --plan--> MIGRATION.md (auto / assist / stop, each citing mapping.md)
+                                  \--apply--> branch (auto edits; judgement calls by Claude + Skill)
+    old code @ ref --capture--> records --+
+    new code @ branch --capture--> records +--parity--> RESULTS.md (correctness, agreement,
+                                                         fences, truncation, refusals, cost)
 
-The arms separate the code change from the model change. Differences from existing material: the
-claude-api skill's `migrate` moves code between Claude models and stops on files that import other
-providers' SDKs; the cookbook notebook on the OpenAI Agents SDK ports an agent framework to the Claude
-Agent SDK. This kit handles direct chat-completions calls and measures the result
-(`docs/PRIOR_ART.md`).
+- **scanner.py.** An ast scan that finds:
+  - clients (OpenAI, AsyncOpenAI, Azure, LiteLLM Router), with the provider taken from `base_url`;
+  - `chat.completions.create` and `parse` calls, and LiteLLM calls;
+  - parameters, and the model (literal, constant or dynamic);
+  - the response fields read, and wrappers.
+- **rules.py.** Makes the mechanical edits on ast byte offsets, so untouched lines keep their
+  formatting. Everything else becomes `assist` or `stop`.
+- **capture.py.** Loads the subject's own module at a git ref and swaps the client class it builds
+  for a recording client, so the code is measured unmodified. Replay serves saved responses with
+  no network.
+- **parity.py and report.py.** Compute the metrics per arm and write the reports.
+- **ledger.py.** Enforces per-provider spending caps.
+- **The arms.** N2 isolates the code change from N1, and N3 isolates the model change from N2.
+- **The Skill** (`skills/openai-to-claude/`) holds the workflow, a 30-row mapping in which every
+  row is cited to the claude-api skill, and the stop-and-ask conditions.
 
-Case study: `case-studies/ibn-llm/README.md`.
+How this differs from Anthropic's tools:
+
+- The claude-api skill's `migrate` moves code between Claude models, and does not activate for code
+  that imports other AI SDKs. This kit does the provider move, and hands Claude-to-Claude upgrades
+  to `migrate`.
+- The cookbook notebook on the OpenAI Agents SDK ports an agent framework, not direct calls
+  (`docs/PRIOR_ART.md`).
 
 ## Limitations
 
-- Scanner fixtures and scanner were written by the same person, so the fixture score is an upper
-  bound. The two real repositories are small (3 call sites each).
-- The scanner does not follow a response into another function (it flags `response_escapes`),
-  resolve clients returned by factory functions (reported with low confidence), scan notebooks, or
-  find environment-variable checks for the old provider key (ibn-llm had one in a script).
-- `response_format={"type": "json_object"}` has no direct Claude equivalent; see the mapping
-  reference, row 11.
-- Cost figures in the case study are character-based estimates, not measurements.
-- Python only; chat completions only (no embeddings, images, audio, assistants).
+- **One real subject.** It has 3 call sites. The Claude-side route change is measured on 202
+  labelled items; the OpenAI case is a test branch, not a production vendor switch. agentdataset is
+  only scanned, not migrated. Python only, chat completions only (no embeddings, images, audio or
+  assistants). LiteLLM calls are scanned and marked `assist`, never rewritten.
+- **Evaluator limits.** Correctness comes from ibn-llm's evaluator, which has limits:
+  - It marks semantically equal ONOS IPv6 rules wrong unless they match exactly.
+  - It accepted one rule that lacks the `eth_type` prerequisite OpenFlow requires.
+  - 24 of the 202 gold labels were excluded: they fail the parser's schema, or the intent leaks
+    into the prompt. These are reported separately.
+  - Haiku 5.5 writes Floodlight queues as `enqueue`, which is OpenFlow 1.0 only. The evaluator
+    marks these wrong, which is correct for ibn-llm's OpenFlow 1.3 target.
+- **Agent review, not human.** The disagreement review was done by the builder agent, not a
+  person. Floodlight syntax was checked against source code; the ODL and OpenFlow claims rest on
+  the reviewer's knowledge. No controller or switch was run.
+- **Scanner score is an upper bound.** The scanner fixtures were written by the scanner's author.
+  The scanner does not follow a response into another function (it flags `response_escapes`),
+  resolve clients returned by factories, scan notebooks, or find environment checks for the old
+  key.
+- **Rules are conservative.** They do not add `stop_reason` handling or decide `response_format`.
+  On ibn-llm they stop on two call sites that have no test. One of them,
+  `src/verify_llm_access.py`, was changed on the migration branch anyway; that change is waiting
+  for review.
+- **No unaided baseline yet.** The Skill has not been compared with Claude Code working unaided
+  (plan: `docs/UNAIDED_BASELINE_PLAN.md`, not run).
+- **Small sample for variation.** One sweep, with 3 reps per arm.
 
 ## More
 
-- `skills/openai-to-claude/references/mapping.md`: the mapping reference.
+- `docs/WALKTHROUGH.md`: design decisions, trade-offs, a bug found and fixed.
+- `case-studies/ibn-llm/`: the inputs and their provenance, MIGRATION.md, RESULTS.md, the review,
+  and patches of the migration branches against `f425ea5`.
 - `docs/PRIOR_ART.md`, `docs/RECORD_FORMAT.md`.
-- `ledger.csv`: every dollar spent (none so far).
+- `ledger.csv`: every dollar spent producing these results.

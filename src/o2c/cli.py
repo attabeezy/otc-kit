@@ -21,19 +21,71 @@ def _cmd_scan(args: argparse.Namespace) -> int:
 
 
 def _cmd_demo() -> int:
-    """Offline: scan the bundled fixtures and score the scan against the hand-written labels."""
+    """Offline, from saved data: scan, plan and diff one fixture; score the scanner; show the
+    ibn-llm sweep results recomputed from the saved records."""
+    import difflib
+
+    from o2c.capture import load_records
     from o2c.provenance import REPO_ROOT
+    from o2c.rules import apply_source, plan_source
     from o2c.scanner import format_table, scan_path
     from o2c.scanner_eval import evaluate_dir, render_markdown
 
     fixtures = REPO_ROOT / "tests" / "fixtures" / "scanner"
-    one = scan_path(fixtures / "f07_openrouter_base_url.py")
+    f07 = fixtures / "f07_openrouter_base_url.py"
+    print("== 1. Scan one fixture (an OpenRouter call)\n")
+    one = scan_path(f07)
     one.root = "tests/fixtures/scanner/f07_openrouter_base_url.py"
     print(format_table(one))
-    print()
+    print("\n== 2. Rules: actions and the auto edits as a diff\n")
+    src = f07.read_text()
+    plan = plan_source(src, f07.name)
+    for a in plan.all_actions():
+        print(f"  {a.kind:6} {a.target:28} {a.change}")
+    out = apply_source(src, plan)
+    print(
+        "".join(
+            difflib.unified_diff(
+                src.splitlines(True),
+                out.splitlines(True),
+                f07.name,
+                f07.name + " (rules applied)",
+                n=1,
+            )
+        )
+    )
+    print("== 3. Scanner vs hand-written labels\n")
     ev = evaluate_dir(fixtures)
-    title = "Scanner vs labels on 30 hand-written fixtures"
-    print(render_markdown(ev["summary"], ev["rows"], title))
+    print(
+        render_markdown(ev["summary"], ev["rows"], "Scanner vs labels on 30 hand-written fixtures")
+    )
+    sweep = REPO_ROOT / "results" / "ibn-llm" / "2026-12-23-sweep.json"
+    if not sweep.exists():
+        print("(ibn-llm sweep results not found; skipped)")
+        return 0
+    print("== 4. ibn-llm parity sweep, recomputed from the saved records (no network)\n")
+    data = json.loads(sweep.read_text())
+    items = {}
+    for line in (REPO_ROOT / "case-studies" / "ibn-llm" / "inputs" / "intents.jsonl").open():
+        it = json.loads(line)
+        items[it["item_id"]] = it["headline"]
+    print("| Arm | Model | Item runs | Headline correct (3 reps) | Fenced JSON replies |")
+    print("| --- | --- | --- | --- | --- |")
+    for arm, meta in data["arms"].items():
+        recs = load_records(
+            REPO_ROOT / "results" / "ibn-llm" / "raw" / f"{data['sweep_id']}-{arm}.jsonl"
+        )
+        head = [r for r in recs if items[r["item_id"]]]
+        ok = sum(bool((r.get("grade") or {}).get("correct")) for r in head)
+        fenced = sum(
+            bool(r["calls"]) and r["calls"][0]["response"]["text"].lstrip().startswith("```")
+            for r in recs
+        )
+        print(
+            f"| {arm} | {meta['model']} | {len(recs)} | {ok} of {len(head)} "
+            f"({100 * ok / len(head):.1f}%) | {fenced} |"
+        )
+    print("\nFull results: case-studies/ibn-llm/RESULTS.md")
     return 0
 
 
