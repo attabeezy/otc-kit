@@ -111,7 +111,8 @@ Rules versus the hand migration. `case-studies/ibn-llm/MIGRATION.md` is what `o2
 deterministic rules) proposes for f425ea5. It agrees with the branch on every mechanical edit:
 client, method, model ID, system message, and text-block join. It stops on two call sites that no
 test covers. The branch resolved those by adding `tests/test_legacy_llm_fallback.py` for
-`_parse_via_llm`; `verify_llm_access.py` is a one-off probe script, and it stayed without a test.
+`_parse_via_llm`. For `verify_llm_access.py` the stop fired, and the branch changed it without a
+test; that change is awaiting the repository owner's review (MIGRATION.md, Notes).
 The rules leave `response_format` to judgement, and the branch chose prompt plus
 `_validate_schema` (section 4). The branch also adds things the rules do not: per-model
 `max_tokens`/effort settings, a `model` argument, `stop_reason` checks for refusal and

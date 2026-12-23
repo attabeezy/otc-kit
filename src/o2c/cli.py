@@ -45,7 +45,8 @@ def _cmd_plan(args: argparse.Namespace) -> int:
 
     root = Path(args.path)
     plans = plan_path(root, args.target_model, require_tests=not args.no_test_check)
-    md = render_migration(plans, args.title, args.label or str(root), args.target_model)
+    notes = Path(args.notes).read_text() if args.notes else None
+    md = render_migration(plans, args.title, args.label or str(root), args.target_model, notes)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(md)
@@ -112,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--title", default="Migration plan")
     p_plan.add_argument("--label", default=None, help="How to name the source in the report")
     p_plan.add_argument("--out", help="Write MIGRATION.md here")
+    p_plan.add_argument("--notes", help="Markdown file appended as a Notes section")
     p_plan.add_argument("--json", help="Write the plan as JSON here")
     p_plan.add_argument(
         "--no-test-check",

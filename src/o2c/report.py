@@ -31,7 +31,11 @@ def _row(r: int | None) -> str:
 
 
 def render_migration(
-    plans: list[FilePlan], title: str, source_label: str, target_model: str | None
+    plans: list[FilePlan],
+    title: str,
+    source_label: str,
+    target_model: str | None,
+    notes: str | None = None,
 ) -> str:
     sites = [s for fp in plans for s in fp.sites]
     by_status = {
@@ -90,6 +94,8 @@ def render_migration(
             lines.append("")
     lines += ["## Checks for every converted call", ""]
     lines += [f"- {c}" for c in GENERAL_CHECKS]
+    if notes:
+        lines += ["", "## Notes", "", notes.strip()]
     return "\n".join(lines) + "\n"
 
 
