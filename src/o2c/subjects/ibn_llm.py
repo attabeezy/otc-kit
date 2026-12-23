@@ -36,6 +36,7 @@ from o2c.capture import (
     replace_client,
     run_item,
 )
+from o2c.parity import arm_metrics
 from o2c.provenance import REPO_ROOT
 
 INPUTS = REPO_ROOT / "case-studies" / "ibn-llm" / "inputs" / "intents.jsonl"
@@ -195,19 +196,27 @@ def run_arm(
     sink: JsonlSink,
     grade: Callable[[dict, Any], dict] | None,
     client_factory: Callable[..., Any],
+    stop_usd: float | None = None,
 ) -> int:
     """Run translate_intent for every item and repetition, recording every call.
+
+    stop_usd: hard stop. Once the recorded cost of this run reaches it, no further item starts.
 
     client_factory replaces the client class the subject constructs (openai.OpenAI for old code,
     anthropic.Anthropic for new code): live_factory() or replay_factory().
     """
     target = (module.openai, "OpenAI") if arm.code == "old" else (module.anthropic, "Anthropic")
     n = 0
+    spent = 0.0
     items = list(items)
     with replace_client(target[0], target[1], client_factory):
         for rep in range(reps):
+            if stop_usd is not None and spent >= stop_usd:
+                break
             meta = RunMeta(sweep_id, arm.arm_id, rep, {"model": arm.model, "ref": arm.ref})
             for item in items:
+                if stop_usd is not None and spent >= stop_usd:
+                    break
 
                 def call(item: dict = item) -> Any:
                     if arm.code == "old":
@@ -226,6 +235,10 @@ def run_arm(
                 )
                 sink.write(rec)
                 n += 1
+                if stop_usd is not None:
+                    spent += arm_metrics([rec], classify)[0].cost_usd
+    if stop_usd is not None and spent >= stop_usd:
+        print(f"hard stop: ${spent:.4f} reached the ${stop_usd:.2f} limit after {n} item runs")
     return n
 
 

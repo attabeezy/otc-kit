@@ -4,7 +4,7 @@ Offline replay (default; no key, no network):
     uv run python scripts/run_ibn_arm.py --arm N2_new_code_haiku45 --clone <ibn-llm clone> \
         --replay runs/<sweep>/N2_new_code_haiku45.jsonl
 
-Live (costs money; not approved yet, do not run without the lead's go-ahead):
+Live (costs money; only with the lead's go-ahead):
     uv run python scripts/run_ibn_arm.py --arm N1_old_route_haiku45 --clone <clone> --limit 5 --live
 
 Live mode loads .env here (never at import), checks the ledger cap against the cost estimate
@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="planned cost from a measured pilot; default is the offline upper bound",
     )
+    p.add_argument("--stop-usd", type=float, default=None, help="hard stop for this run")
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--replay", type=Path, help="serve responses from these records")
     mode.add_argument("--live", action="store_true", help="real API calls (costs money)")
@@ -97,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sink = JsonlSink(out)
     try:
-        n = run_arm(arm, module, items, args.reps, sweep, sink, grade, factory)
+        n = run_arm(
+            arm, module, items, args.reps, sweep, sink, grade, factory, stop_usd=args.stop_usd
+        )
     finally:
         if args.live and out.exists():
             recs = [r for r in load_records(out) if r["sweep_id"] == sweep]
