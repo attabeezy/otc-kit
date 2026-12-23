@@ -64,8 +64,8 @@ success, schema validity, exact agreement with the baseline, truncation and refu
 tokens and cost per item (`src/o2c/parity.py`). Plan: 3 repetitions per arm, every disagreement in a
 30-item sample reviewed by hand.
 
-Status: not run (live runs not approved). All code paths are exercised offline with fake clients
-and replay (`tests/test_ibn_subject.py`).
+Status: 5-item live pilot run on 2026-12-23 (section 6). Full sweeps not run. All code paths are
+also exercised offline with fake clients and replay (`tests/test_ibn_subject.py`).
 
 ## 4. Migrated code
 
@@ -107,9 +107,10 @@ Decisions in the migration:
   "non-JSON output". Both still count as parse failures; the kit reads `stop_reason` from the
   records either way.
 
-## 5. Cost estimate and proposed settings
+## 5. Cost estimate (character-based, before the pilot) and proposed settings
 
-Estimate only, from character counts: tokens = characters / 4, times 1.3 for Haiku 5.5 and Sonnet
+This section is the offline estimate written before any live call; section 6 replaces it with
+measured figures. Estimate only, from character counts: tokens = characters / 4, times 1.3 for Haiku 5.5 and Sonnet
 5.5 (newer tokenizer, about 30% more tokens per the claude-api skill). Output is the gold answer's
 length; thinking is unknown offline, so three scenarios: low (no thinking), mid (+300 thinking
 tokens per call on the models that think by default), high (every call uses its full `max_tokens`,
@@ -136,13 +137,62 @@ send `disabled`); Haiku 4.5 keeps 512 and gets no effort parameter (it rejects i
 pilot: if truncations appear at 4096, raise the cap; if thinking stays short, the cap does not cost
 anything (billing is on tokens used).
 
-Proposed run plan, to be approved:
+The run plan that followed from this estimate is superseded by section 6.
 
-1. Pilot: 5 items per arm, 1 rep, all five distinct arms. Upper bound $0.25 total (Sonnet $0.21).
-   Recompute every estimate from measured usage.
-2. Full: N1, N2, N3 and V1 on 202 items x 3 reps. Mid estimate: Anthropic $1.02 (N2 + N3),
-   OpenRouter $0.37 (N1 + V1), inside the $4, $1.50 and $3 caps.
-3. V3 Sonnet 5.5: the full plan is $2.71 at mid and $25 at the bound, which does not fit next to the
-   other arms in $4. Proposal: headline set, 1 rep (mid estimate $0.80), with 3 reps on a 30-item
-   sample for variation, sized after the pilot. This is a single sweep under $2 at mid; ask before
-   running if the pilot says otherwise.
+## 6. Live pilot (measured)
+
+Sweep `ibn-pilot-20261223`: 5 headline items (ryu-005, onos-015, odl-025, floodlight-035, onos-045,
+one or two per controller), 1 run per arm, settings as proposed above. Spend: Anthropic $0.0174,
+OpenRouter $0.0050 (`ledger.csv`). Full table: `results/ibn-llm/pilot.md`; data
+`results/ibn-llm/2026-12-23-pilot.json`; redacted records `results/ibn-llm/raw/`.
+
+| Arm | Parse | Correct | Truncated | Refusals | Mean in / out tokens | Cost per call |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 old route, Haiku 4.5 | 5 of 5 | 4 of 5 | 0 | 0 | 352 / 117 | $0.000937 |
+| N2 native, Haiku 4.5 | 5 of 5 | 4 of 5 | 0 | 0 | 352 / 117 | $0.000938 |
+| N3 = V2 native, Haiku 5.5 | 5 of 5 | 5 of 5 | 0 | 0 | 478 / 199 | $0.000147 |
+| V1 gpt-4.1-nano via OpenRouter | 5 of 5 | 4 of 5 | 0 | 0 | 323 / 96 | $0.000071 |
+| V3 native, Sonnet 5.5 | 5 of 5 | 4 of 5 | 0 | 0 | 478 / 144 | $0.002396 |
+
+Five items show cost and failure modes; they do not rank the arms. The item four arms missed,
+onos-015 (UDP to a queue), is answered with different ONOS queue encodings, which the evaluator
+cannot map (`SCHEMA_ERROR` from the semantic evaluator, not the parser's schema).
+
+What the pilot found:
+
+1. Behaviour difference after the migration: native Haiku 4.5 (N2) wrapped all 5 replies in
+   markdown code fences; through OpenRouter with `response_format={"type": "json_object"}` (N1) none
+   of the 5 were fenced. The parsed outputs still parse because ibn-llm's fence-stripping regex,
+   which looked defensive, now does real work. Why the OpenRouter route returned bare JSON is not
+   documented; a plausible cause is that OpenRouter acts on `json_object` for Anthropic models, but
+   this was not tested. The migration keeps the stripping, and mapping rows 11 and 29 now say so. Haiku 5.5 and Sonnet 5.5
+   did not fence.
+2. No truncation at `max_tokens=4096` with effort low. Haiku 5.5 returned a thinking block on 2 of 5
+   replies (largest reply 374 output tokens); Sonnet 5.5 on none (largest 227). The 512 cap from the
+   original code would have held on this sample, but the margin on Haiku 5.5 is small enough that
+   4096 stays the proposal.
+3. Token counts: Haiku 5.5 and Sonnet 5.5 counted 1.36 times as many input tokens as Haiku 4.5 for
+   the same prompts (478 vs 352), close to the documented "about 30%". The old route through
+   OpenRouter reported the same token counts as the native API for Haiku 4.5.
+4. The character estimate was off in both directions on these items: input 261 estimated vs 352
+   measured (chars / 4 undercounts JSON-heavy prompts), output 66 vs 117 (model output has spaces;
+   gold rules are compact), and thinking much shorter than the 300-token mid assumption.
+
+### Proposed sweeps (measured mean cost per call x calls; in brackets, the most expensive pilot call x calls)
+
+| Arm | Provider | 202 items x 3 reps | 178 headline x 3 | 178 headline x 1 |
+| --- | --- | --- | --- | --- |
+| N1 old route, Haiku 4.5 | OpenRouter | $0.57 ($0.78) | $0.50 ($0.69) | $0.17 ($0.23) |
+| V1 gpt-4.1-nano | OpenRouter | $0.04 ($0.05) | $0.04 ($0.05) | $0.01 ($0.02) |
+| N2 native, Haiku 4.5 | Anthropic | $0.57 ($0.79) | $0.50 ($0.69) | $0.17 ($0.23) |
+| N3 = V2 native, Haiku 5.5 | Anthropic | $0.09 ($0.15) | $0.08 ($0.13) | $0.03 ($0.04) |
+| V3 native, Sonnet 5.5 | Anthropic | $1.45 ($2.05) | $1.28 ($1.81) | $0.43 ($0.60) |
+
+Proposal for approval:
+
+- N1, V1, N2, N3 on all 202 items x 3 reps: OpenRouter $0.61 (bracket $0.83; caps $1.50 old route,
+  $3 OpenAI), Anthropic $0.66 (bracket $0.94).
+- V3 Sonnet 5.5 on the 178 headline items x 3 reps: $1.28 (bracket $1.81), a single sweep under $2.
+  The full 202 x 3 would be $1.45 mean but up to $2.05, so it needs the lead's go-ahead under the
+  ask-above-$2 rule.
+- Anthropic total for the proposal $1.94 (bracket $2.75) of the $4 cap.
