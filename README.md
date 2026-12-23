@@ -15,8 +15,8 @@ and the ibn-llm migration branch are built and tested offline. No live model run
 | Scanner on agentdataset (`639999e`), checked against a text search | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
 | ibn-llm live pilot, all arms, 5 items x 1 run (cost and failure modes, not parity) | No truncation or refusals; native Haiku 4.5 fenced 5 of 5 JSON replies that came back bare through OpenRouter; spend $0.022 | `case-studies/ibn-llm/RESULTS.md` |
 | Rules on ibn-llm (`f425ea5`) | 3 call sites: 1 needs judgement (`response_format`), 2 stop because no test covers them; mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
-| ibn-llm parity: old route vs native API vs new model (N1, N2, N3) | not run | |
-| Vendor case: gpt-4.1-nano via OpenRouter vs Claude Haiku 5.5 and Sonnet 5.5 (V1, V2, V3) | not run | |
+| ibn-llm parity, 178 headline items x 3 reps: old route (N1) vs native API, same model (N2) vs Haiku 5.5 (N3) | Correct vs labels, mean: N1 62.4%, N2 62.7%, N3 72.5%. The code change did not move correctness, but the route did change output shape: native Haiku 4.5 fenced 549 of 606 JSON replies, OpenRouter 0. No truncation or refusals | `case-studies/ibn-llm/RESULTS.md` |
+| Vendor case, 178 headline items x 3 reps: gpt-4.1-nano via OpenRouter (V1) vs Haiku 5.5 (V2 = N3) and Sonnet 5.5 (V3) | V1 49.1%, V2 72.5%, V3 78.5%. The evaluator misses Floodlight `enqueue` (15 Haiku 5.5 outputs in rep 0), so V2 is a lower bound | `case-studies/ibn-llm/RESULTS.md` |
 
 Scanner results come from `scripts/scanner_accuracy.py` and `scripts/scan_subject.py`, both offline.
 
@@ -30,7 +30,7 @@ Scanner results come from `scripts/scanner_accuracy.py` and `scripts/scan_subjec
     uv run o2c results runs/<sweep> --pair A:B --out RESULTS.md
     uv run pytest -q           # 71 tests; 4 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
 
-Live runs (cost money; only the 5-item pilot has run): copy `.env.example` to `.env`, add keys, then
+Live runs (cost money; the pilot and the parity sweeps have run, $2.51 in total): copy `.env.example` to `.env`, add keys, then
 `uv run python scripts/run_ibn_arm.py --arm <arm> --clone <ibn-llm clone> --limit 5 --live`. The
 script checks the ledger caps before the first call and writes a `ledger.csv` row afterwards.
 

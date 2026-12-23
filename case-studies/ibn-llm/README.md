@@ -64,7 +64,7 @@ success, schema validity, exact agreement with the baseline, truncation and refu
 tokens and cost per item (`src/o2c/parity.py`). Plan: 3 repetitions per arm, every disagreement in a
 30-item sample reviewed by hand.
 
-Status: 5-item live pilot run on 2026-12-23 (section 6, `RESULTS.md`). Full sweeps not run. All code paths are
+Status: 5-item pilot (section 6) and full parity sweeps run on 2026-12-23; results in `RESULTS.md`. All code paths are
 also exercised offline with fake clients and replay (`tests/test_ibn_subject.py`).
 
 ## 4. Migrated code
@@ -207,3 +207,11 @@ Proposal for approval:
   The full 202 x 3 would be $1.45 mean but up to $2.05, so it needs the lead's go-ahead under the
   ask-above-$2 rule.
 - Anthropic total for the proposal $1.94 (bracket $2.75) of the $4 cap.
+
+## 7. Parity sweeps (measured)
+
+Sweep `ibn-sweep-20261223`. N1, N2, N3 and V1 ran on 202 items x 3 reps; V3 on the 178 headline
+items x 3 reps. Spend: Anthropic $1.894 and OpenRouter $0.590, against the hard stops of $1.00
+(N2 + N3), $1.80 (V3) and $1.00 (OpenRouter); no stop fired. Headline results, the fence finding
+and the disagreement review are in `RESULTS.md`.
+

@@ -1,4 +1,4 @@
-# Walkthrough (draft; numbers are added once the sweeps finish)
+# Walkthrough (draft)
 
 What the kit does, why it is built this way, and one failure found and fixed. Every claim points to
 a file in this repository.
@@ -64,12 +64,22 @@ makes the migration and then shows, on real inputs, whether behaviour changed an
   tokens are multiplied by the published price. Each live run writes a ledger row, even when it
   fails part way. Each sweep was priced from a 5-item pilot first.
 
-## What the pilot showed
+## What the sweeps showed
 
-Native Haiku 4.5 wrapped 5 of 5 JSON replies in markdown fences. The same model through OpenRouter
+In the 5-item pilot, native Haiku 4.5 wrapped 5 of 5 JSON replies in markdown fences; in the full
+sweep it fenced 549 of 606, against 0 of 606 through OpenRouter. The same model through OpenRouter
 with `json_object` returned bare JSON. ibn-llm still parsed them only because it already strips
 fences. So the route changed the output shape, and the "defensive" fence stripping is load-bearing.
 The Skill now says not to remove it (mapping rows 11 and 29).
+
+The arms then separated the two changes:
+
+- **Code change (N1 to N2).** Correctness was unchanged: 62.4% vs 62.7% on the 178 headline items,
+  mean of 3 reps.
+- **Model change (N2 to N3, Haiku 5.5).** Correctness went up to 72.5%.
+- **Evaluator limits found in the review.** The review of disagreements found two limits in
+  ibn-llm's evaluator: Floodlight `enqueue` and ONOS IPv6. Haiku 5.5's score is therefore a lower
+  bound (`case-studies/ibn-llm/RESULTS.md`).
 
 ## A failure found and fixed
 
