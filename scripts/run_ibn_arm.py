@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--live", action="store_true", help="real API calls (costs money)")
     args = p.parse_args(argv)
 
+    if not (args.clone / ".git").exists():
+        p.error(f"--clone {args.clone} is not a git clone of ibn-llm")
     arm = ARMS[args.arm]
     items = load_items(headline_only=args.headline_only)
     if args.item_ids:
