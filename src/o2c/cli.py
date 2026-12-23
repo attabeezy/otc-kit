@@ -20,6 +20,23 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_demo() -> int:
+    """Offline: scan the bundled fixtures and score the scan against the hand-written labels."""
+    from o2c.provenance import REPO_ROOT
+    from o2c.scanner import format_table, scan_path
+    from o2c.scanner_eval import evaluate_dir, render_markdown
+
+    fixtures = REPO_ROOT / "tests" / "fixtures" / "scanner"
+    one = scan_path(fixtures / "f07_openrouter_base_url.py")
+    one.root = "tests/fixtures/scanner/f07_openrouter_base_url.py"
+    print(format_table(one))
+    print()
+    ev = evaluate_dir(fixtures)
+    title = "Scanner vs labels on 30 hand-written fixtures"
+    print(render_markdown(ev["summary"], ev["rows"], title))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="o2c", description=DESCRIPTION)
     sub = parser.add_subparsers(dest="command")
@@ -29,8 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--json", help="Write the full scan result as JSON to this path.")
     args = parser.parse_args(argv)
     if args.command == "demo":
-        print("demo: not built yet")
-        return 0
+        return _cmd_demo()
     if args.command == "scan":
         return _cmd_scan(args)
     parser.print_help()
