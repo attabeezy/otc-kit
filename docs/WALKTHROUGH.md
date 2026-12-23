@@ -67,8 +67,8 @@ makes the migration and then shows, on real inputs, whether behaviour changed an
 ## What the sweeps showed
 
 In the 5-item pilot, native Haiku 4.5 wrapped 5 of 5 JSON replies in markdown fences; in the full
-sweep it fenced 549 of 606, against 0 of 606 through OpenRouter. The same model through OpenRouter
-with `json_object` returned bare JSON. ibn-llm still parsed them only because it already strips
+sweep it fenced 549 of 606, against 0 of 606 for the same model through OpenRouter with
+`json_object`. ibn-llm still parsed them only because it already strips
 fences. So the route changed the output shape, and the "defensive" fence stripping is load-bearing.
 The Skill now says not to remove it (mapping rows 11 and 29).
 
