@@ -1,115 +1,213 @@
-# Walkthrough (draft)
+# Walkthrough
 
-What the kit does, why it is built this way, and one failure found and fixed. Every claim points to
-a file in this repository.
+What the kit does, why it is built this way, what it found, and what went wrong on the way. Every
+claim points to a file in this repository.
 
-## The problem
+## 1. The problem
 
-Code that calls Claude through OpenRouter with the OpenAI SDK, or calls an OpenAI model, can be
-moved to the native Anthropic SDK. The edits are short. The risk is in what they change quietly:
-`max_tokens` becomes required, the system prompt moves, text arrives as typed blocks, and
-`response_format` has no direct equivalent. The new model may also behave differently. The kit
-makes the migration and then shows, on real inputs, whether behaviour changed and why.
+Many Python projects reach Claude, or an OpenAI model, through the OpenAI SDK, often via OpenRouter.
+Moving them to the native Anthropic SDK takes a few lines per call. What changes quietly is the
+risk:
 
-## Pipeline
+- `max_tokens` becomes required, and on newer models it includes thinking.
+- The system prompt moves out of `messages`.
+- Text arrives as a list of typed blocks.
+- `response_format={"type": "json_object"}` has no direct equivalent.
+- The new model may simply behave differently.
 
-1. Scan (`src/o2c/scanner.py`). Python's `ast` module finds:
-   - client construction, and the provider from `base_url`;
+So the question is never only "does it run?" but "did behaviour change, and was it the code or the
+model?" The kit answers that with measurements, not by inspecting the diff.
+
+## 2. The subject
+
+ibn-llm turns a plain-English network intent ("forward TCP port 80 to 10.0.0.3 via port 2 on
+switch 1") into a flow rule for one of four SDN controllers: Ryu, ONOS, ODL or Floodlight. It
+already called Claude Haiku 4.5, through OpenRouter, with the OpenAI SDK.
+
+That matters for honesty:
+
+- Its migration to the native API is a route and SDK change, not a vendor change.
+- To also cover a real vendor change, a test branch points the original code at
+  `openai/gpt-4.1-nano` (`case-studies/ibn-llm/patches/test-openai-source-model/`).
+
+Input set: 202 intents with gold rules, from the NetIntent dataset (MIT licence; provenance in
+`case-studies/ibn-llm/inputs/PROVENANCE.md`). 24 are excluded from the headline and reported
+separately:
+
+- 18 gold rules fail ibn-llm's own schema.
+- 6 intents leak into the prompt's few-shot examples.
+
+That leaves 178 headline items.
+
+## 3. The pipeline, step by step
+
+1. **Scan** (`src/o2c/scanner.py`, `o2c scan`). Python's `ast` module parses every file and finds:
+   - client constructions, with the provider inferred from `base_url`;
    - `chat.completions.create` calls and their parameters;
-   - the model (literal, module constant or dynamic);
-   - which response fields the code reads.
+   - the model, resolved through module constants;
+   - which response fields the code reads afterwards.
 
-   On ibn-llm it found 3 call sites. The spec named 2: the third is a probe script.
-2. Plan (`src/o2c/rules.py`, `o2c plan`). Every call site gets actions of three kinds:
-   - `auto`: a mechanical edit with one right answer;
-   - `assist`: needs judgement;
-   - `stop`: a stop-and-ask condition from the spec.
+   On ibn-llm it found 3 call sites. The spec named 2; the third is a probe script,
+   `src/verify_llm_access.py`. A text search confirmed 3 of 3.
+2. **Plan** (`src/o2c/rules.py`, `o2c plan`). Each call site gets three kinds of action, each citing
+   a row of `skills/openai-to-claude/references/mapping.md`:
+   - `auto`: the edit has one right answer — rename the method, map `anthropic/claude-haiku-4.5`
+     to `claude-haiku-4-5`, move a literal system message to `system=`, join text blocks.
+   - `assist`: judgement is needed — `response_format`, tools, streaming.
+   - `stop`: the spec says to stop and ask — no equivalent parameter, or no test covering the
+     changed path.
 
-   Every action cites a row in `skills/openai-to-claude/references/mapping.md`.
-   `case-studies/ibn-llm/MIGRATION.md` is the output for ibn-llm.
-3. Apply. The auto edits can be applied with `--apply`. The judgement calls are made by Claude with
-   the Skill, or by a person. For ibn-llm the migration is on a branch in the clone, exported as
-   patches in `case-studies/ibn-llm/patches/`.
-4. Capture and verify (`src/o2c/capture.py`, `src/o2c/subjects/ibn_llm.py`).
-   - The harness loads the subject's own module at a git ref and swaps the SDK client class it
-     builds for a recording client.
-   - The subject's code is not modified to be measured.
-   - Every call becomes one JSONL record (`docs/RECORD_FORMAT.md`), which can be replayed offline.
-5. Report (`src/o2c/parity.py`, `src/o2c/report.py`, `o2c results`):
+   The output for ibn-llm is `case-studies/ibn-llm/MIGRATION.md`.
+3. **Apply.** The migration was done on a branch, one call site per commit, and is exported as
+   patches (`case-studies/ibn-llm/patches/`). The rules' auto edits match it exactly. The branch
+   adds what the rules leave to judgement:
+   - prompt plus ibn-llm's own `_validate_schema` instead of `response_format`;
+   - `stop_reason` checks for refusal and truncation;
+   - per-model `max_tokens` and effort settings;
+   - rewritten test mocks.
+4. **Capture** (`src/o2c/capture.py`, `src/o2c/subjects/ibn_llm.py`). For each arm, the harness:
+   1. reads `src/parser/intent_parser.py` at a git ref (`git show ref:path`);
+   2. imports it from a temp directory, with `dotenv` stubbed so it cannot load keys;
+   3. replaces the SDK class the module constructs (`openai.OpenAI` or `anthropic.Anthropic`) with
+      a factory that returns a recording client.
+
+   The subject's code runs unmodified. Every item produces one JSONL record: the request, the
+   normalised response, usage, latency, output and grade (`docs/RECORD_FORMAT.md`). Replay mode
+   serves the saved responses back, so tests and the demo need no network.
+5. **Report** (`src/o2c/parity.py`, `src/o2c/report.py`, `scripts/sweep_report.py`). Per arm:
    - parse rate, schema validity and correctness against labels;
-   - agreement with the baseline;
-   - truncation and refusals;
+   - agreement between arms;
+   - truncations and refusals;
+   - fenced replies;
    - latency, tokens and cost.
 
-## Design decisions and trade-offs
+## 4. Why the arms
 
-- **Arms separate the code change from the model change.**
-  - N1 is old code on the old route.
-  - N2 is new code with the same model (Haiku 4.5), so any difference is caused by the migration.
-  - N3 is new code with the new model, so any difference from N2 is caused by the model.
-  - The vendor case (gpt-4.1-nano to Haiku 5.5 and Sonnet 5.5) uses the same harness.
-- **ast instead of text search.** ast sees aliases, module constants and response fields.
-  - It cannot see a response that is passed into another function; the scanner flags this as
-    `response_escapes`.
-  - It cannot resolve clients returned by factories; these are reported with low confidence.
-- **Rules edit byte ranges, not regenerated code.** Untouched lines keep their formatting and
-  comments, so the diff a reviewer reads contains only the change. The cost is that the rules
-  cover only the simple cases; everything else becomes `assist`.
-- **Stop rather than guess.** A call site with no test that mentions its function is a stop. That
-  fired on ibn-llm's probe script and on its legacy fallback; the stop stays as written.
-- **`response_format=json_object` kept as prompt plus validation.** Structured outputs need a
-  closed schema, and ibn-llm's flow rules have open `match` objects. The migrated code keeps
-  ibn-llm's own `_validate_schema`.
-- **Costs from recorded usage.** OpenRouter's reported cost is used where present; elsewhere,
-  tokens are multiplied by the published price. Each live run writes a ledger row, even when it
-  fails part way. Each sweep was priced from a 5-item pilot first.
+| Arm | Code | Route | Model | Isolates |
+| --- | --- | --- | --- | --- |
+| N1 | old | OpenRouter | Haiku 4.5 | baseline |
+| N2 | migrated | native | Haiku 4.5 | the code change (N2 vs N1) |
+| N3 = V2 | migrated | native | Haiku 5.5 | the model change (N3 vs N2) |
+| V1 | old, test branch | OpenRouter | gpt-4.1-nano | vendor baseline |
+| V3 | migrated | native | Sonnet 5.5 | larger target model |
 
-## What the sweeps showed
+Without N2, a better or worse score after a migration cannot be attributed to anything. Three reps
+per arm show how much a score moves on its own.
 
-In the 5-item pilot, native Haiku 4.5 wrapped 5 of 5 JSON replies in markdown fences; in the full
-sweep it fenced 549 of 606, against 0 of 606 for the same model through OpenRouter with
-`json_object`. ibn-llm still parsed them only because it already strips
-fences. So the route changed the output shape, and the "defensive" fence stripping is load-bearing.
-The Skill now says not to remove it (mapping rows 11 and 29).
+## 5. Cost control
 
-The arms then separated the two changes:
+- Every live entry point checks a ledger cap before the first call, writes a `ledger.csv` row
+  afterwards (even on failure), and has a per-run hard stop (`--stop-usd`).
+- A 5-item pilot measured real usage before any sweep.
+  - The character-based estimate had been wrong in both directions: input 261 estimated vs 352
+    measured, output 66 vs 117.
+  - The sweeps were approved on the measured projection.
+- Total spend: Anthropic $1.91, OpenRouter $0.60.
 
-- **Code change (N1 to N2).** Correctness was unchanged: 62.4% vs 62.7% on the 178 headline items,
-  mean of 3 reps.
-- **Model change (N2 to N3, Haiku 5.5).** Correctness went up to 72.5%.
-- **Evaluator limits found in the review.** The review of disagreements found two limits in
-  ibn-llm's evaluator: Floodlight `enqueue` and ONOS IPv6. Haiku 5.5's score is therefore a lower
-  bound (`case-studies/ibn-llm/RESULTS.md`).
+## 6. What the sweeps showed
 
-## A failure found and fixed
+Correctness on the 178 headline items, mean of 3 reps (`case-studies/ibn-llm/RESULTS.md`):
 
-When the rules were first run over the 30 scanner fixtures, two edits were wrong. Both outputs
-were valid Python, so a syntax check would not have caught them.
+| Arm | Correct |
+| --- | --- |
+| N1 | 62.4% |
+| N2 | 62.7% |
+| N3 | 72.5% |
+| V1 | 49.1% |
+| V3 | 78.5% |
 
-- **f12:** a module-level call `openai.chat.completions.create(...)` was rewritten to
+There were no truncations, refusals or call errors.
+
+- **The code change did not change behaviour.** N1 and N2 each have 109 items right in all 3 reps.
+  In the review sample, none of the 6 differences between them came from the migration.
+- **The route changed the output shape.** On the native API, Haiku 4.5 wrapped 549 of 606 JSON
+  replies in markdown fences; through OpenRouter with `json_object`, it wrapped 0 of 606.
+  - ibn-llm parsed them only because it already strips fences.
+  - A reviewer could have deleted that stripping as dead code during the migration, and about 91%
+    of calls would then have failed.
+  - This is the strongest result. The Skill now says to keep the stripping (mapping rows 11 and 29).
+- **The model change helped.** Haiku 5.5 got 15 to 19 more items right per rep than Haiku 4.5.
+- **gpt-4.1-nano was well below every Claude arm.**
+
+## 7. The disagreement review
+
+The spec asks for every disagreement in a 30-item sample to be reviewed by hand.
+
+- The sample was drawn with `random.Random(20261223)` from the headline items.
+- The builder agent (Claude) reviewed 57 disagreements across four arm pairs, not a human. That is
+  stated in `case-studies/ibn-llm/review/verdicts.json`.
+- Each verdict says which output is closer to the intent, and whether the evaluator agreed.
+- The review found evaluator limits:
+  - ONOS IPv6 rules count as correct only on an exact match.
+  - One rule without the OpenFlow `eth_type` prerequisite was accepted.
+
+## 8. A failure found and fixed (two, in fact)
+
+**The rules produced wrong code that was still valid Python.** When the rules were first run over
+the 30 scanner fixtures, two edits were wrong, and a syntax check would not have caught either:
+
+- **f12:** a module-level call `openai.chat.completions.create(...)` became
   `openai.messages.create(...)`. That is a call on the `openai` module, which has no such
   attribute.
-- **f26:** a client used only for `embeddings` and legacy `completions` was converted to
-  `anthropic.Anthropic()`, which would break both.
+- **f26:** a client used only for embeddings was converted to `anthropic.Anthropic()`.
 
-The fix had two parts:
+The fix:
 
-1. The rules now treat the module-level default client as `assist`.
-2. A client is converted only when every use of it in the file is a chat completions call.
+1. The module-level client is now `assist`.
+2. A client converts only when every use of it in the file is a chat completions call.
 
 Tests `test_module_level_default_client_is_assist` and
-`test_client_used_for_other_endpoints_is_not_converted` keep both cases fixed.
+`test_client_used_for_other_endpoints_is_not_converted` keep both fixed.
 
-Other fixes, for the record:
+**The review was wrong, and was corrected.** Haiku 5.5 writes Floodlight queue actions as
+`enqueue=port:queue`, while the gold uses `set_queue=..,output=..`.
 
-- **Replay constructed real clients.** Replay mode first constructed real SDK clients, which can
-  need keys. It now replaces the class without constructing it (`replace_client`).
-- **Dirty commit hash.** The manifest recorded a `-dirty` commit hash because the hash was read
-  after outputs were written. It is now read at start.
+- **First call.** From memory of Floodlight's syntax, the first review called these the same
+  behaviour, so the evaluator would be wrong and Haiku 5.5's score a lower bound.
+- **Documentation check.** That claim did not hold:
+  - Floodlight's `ActionUtils.java` turns `enqueue` into an `OFActionEnqueue`.
+  - loxigen's OpenFlow definitions have that action in OpenFlow 1.0 and not in 1.3.
+  - ibn-llm targets OpenFlow 1.3.
+- **Result.** The evaluator was right. All 15 such outputs in rep 0 were reviewed with sources
+  cited (`case-studies/ibn-llm/review/enqueue-review.json`). The 8 affected verdicts were revised,
+  and the old ones are kept under `previous`.
+- **Lesson.** Check platform claims against documentation before overruling an evaluator.
 
-## Limitations
+Smaller fixes:
 
-- The scanner fixtures and the scanner were written by the same author, so the fixture score is an
-  upper bound.
-- One real subject with 3 call sites. LiteLLM is only scanned, not migrated.
-- The disagreement review was done by the builder agent, not a human.
+- **Replay built real clients.** Replay mode first constructed real SDK clients, which can need
+  keys; it now replaces the class without constructing it.
+- **Dirty commit hash.** Manifests recorded a `-dirty` commit hash because the hash was read after
+  outputs were written.
+- **dotenv stub leaked.** The `dotenv` stub stayed in `sys.modules` after import; it is now a
+  context manager.
+
+## 9. Trade-offs
+
+- **ast instead of text search.** ast sees aliases, constants and response fields. It cannot follow
+  a response into another function (that is flagged as `response_escapes`) or resolve
+  factory-built clients (reported with low confidence).
+- **Byte-range edits instead of regenerated code.** The reviewer's diff contains only the change.
+  In exchange, the rules handle only simple cases.
+- **Prompt plus validation instead of structured outputs.** ibn-llm's rules contain open `match`
+  objects, which a closed schema (`additionalProperties: false`) cannot express.
+- **Stopping instead of guessing.** The no-test stop fired on the probe script. It stays as
+  written: that branch change is waiting for review, not approved.
+- **The subject's own evaluator.** It is the project's definition of correct, and using it avoids
+  inventing one. Its limits are reported instead of patched.
+
+## 10. Questions to expect
+
+- *Why is N2 needed if you only care about Haiku 5.5?* Without it, a change in the score after the
+  migration mixes the code change with the model change. N2 shows the code change alone did
+  nothing (62.4% vs 62.7%).
+- *Is the migration correct?* By the arms, yes: same correctness, no truncations or refusals. One
+  difference showed up, the output shape (fences), and the code already handled it.
+- *Why not just use the claude-api skill?* Its `migrate` moves code between Claude models, and does
+  not activate on code that imports other AI SDKs. This kit does the provider move and hands later
+  model upgrades to `migrate`.
+- *How much do you trust the scanner?* 28 of 28 on fixtures written by the same author, which is an
+  upper bound. 3 of 3 on each of two real repositories, checked against text search. Both
+  repositories are small.
+- *What would you do next?* Run the unaided Claude Code baseline (`docs/UNAIDED_BASELINE_PLAN.md`)
+  to measure what the Skill adds over no help, and migrate a second, larger subject.
