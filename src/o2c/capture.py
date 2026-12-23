@@ -221,6 +221,17 @@ def patch_client(module: Any, attr: str, wrap: Callable[[Any], Any]) -> Iterator
         setattr(module, attr, original)
 
 
+@contextlib.contextmanager
+def replace_client(module: Any, attr: str, factory: Callable[..., Any]) -> Iterator[None]:
+    """Replace module.attr (a client class) with factory; the original is never constructed."""
+    original = getattr(module, attr)
+    setattr(module, attr, factory)
+    try:
+        yield
+    finally:
+        setattr(module, attr, original)
+
+
 # ---- replay -----------------------------------------------------------------------------
 
 
