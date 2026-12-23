@@ -238,7 +238,7 @@ def run_arm(
                 if stop_usd is not None:
                     spent += arm_metrics([rec], classify)[0].cost_usd
     if stop_usd is not None and spent >= stop_usd:
-        print(f"hard stop: ${spent:.4f} reached the ${stop_usd:.2f} limit after {n} item runs")
+        print(f"hard stop: ${spent:.4f} reached the ${stop_usd:.4f} limit after {n} item runs")
     return n
 
 
