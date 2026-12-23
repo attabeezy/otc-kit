@@ -1,0 +1,31 @@
+[project]
+name = "openai-to-claude-kit"
+version = "0.1.0"
+description = "Switch providers with evidence, not hope."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["anthropic>=2.25", "openai>=1.50", "python-dotenv>=1.0"]
+
+[project.scripts]
+o2c = "o2c.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/o2c"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
