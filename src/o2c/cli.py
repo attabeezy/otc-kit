@@ -92,7 +92,8 @@ def _cmd_results(args: argparse.Namespace) -> int:
     if args.subject == "ibn-llm":
         from o2c.subjects.ibn_llm import classify
     kwargs = {"classify": classify} if classify else {}
-    md = render_results(records, args.title, args.intro, pairs, **kwargs)
+    intro = Path(args.intro_file).read_text().strip() if args.intro_file else args.intro
+    md = render_results(records, args.title, intro, pairs, **kwargs)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(md)
@@ -128,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     p_res.add_argument("--pair", action="append", default=[], help="BASELINE:CANDIDATE arms")
     p_res.add_argument("--title", default="Results")
     p_res.add_argument("--intro", default="")
+    p_res.add_argument("--intro-file", default=None, help="Markdown file used as the intro")
     p_res.add_argument("--subject", choices=["ibn-llm"], default=None)
     p_res.add_argument("--out", help="Write RESULTS.md here")
     args = parser.parse_args(argv)
