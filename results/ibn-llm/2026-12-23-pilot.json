@@ -1,0 +1,516 @@
+{
+  "study": "ibn-llm-pilot",
+  "script": "scripts/pilot_report.py",
+  "runner": "scripts/run_ibn_arm.py",
+  "git_commit": "97af1d1",
+  "date": "2026-12-23",
+  "sweep_id": "ibn-pilot-20261223",
+  "models": [
+    "anthropic/claude-haiku-4.5",
+    "claude-haiku-4-5",
+    "claude-haiku-5-5",
+    "openai/gpt-4.1-nano",
+    "claude-sonnet-5-5"
+  ],
+  "provider": "anthropic+openrouter",
+  "n_tasks": 5,
+  "item_ids": [
+    "ryu-005",
+    "onos-015",
+    "odl-025",
+    "floodlight-035",
+    "onos-045"
+  ],
+  "n_runs_per_task": 1,
+  "arms": [
+    "N1_old_route_haiku45",
+    "N2_new_code_haiku45",
+    "N3_new_code_haiku55",
+    "V1_openai_source",
+    "V3_sonnet55_native"
+  ],
+  "frozen": false,
+  "held_out": false,
+  "cost_usd": {
+    "anthropic": 0.017404500000000003,
+    "openrouter": 0.005036799999999999
+  },
+  "rows": [
+    {
+      "arm": "N1_old_route_haiku45",
+      "rep": 0,
+      "n": 5,
+      "parsed": 5,
+      "schema_valid": 5,
+      "graded": 5,
+      "correct": 4,
+      "truncated": 0,
+      "refusals": 0,
+      "call_errors": 0,
+      "calls": 5,
+      "input_tokens": 1758,
+      "output_tokens": 585,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.004683,
+      "cost_source": "openrouter_usage",
+      "unpriced_calls": 0,
+      "latencies_s": [
+        2.3812947060032457,
+        2.499074727998959,
+        2.1352278019985533,
+        1.5101417949990719,
+        2.6293424220020825
+      ],
+      "summary": {
+        "median_latency_s": 2.3812947060032457,
+        "p90_latency_s": 2.6293424220020825,
+        "max_latency_s": 2.6293424220020825,
+        "mean_input_tokens": 351.6,
+        "mean_output_tokens": 117.0,
+        "cost_per_item_usd": 0.0009365999999999999
+      }
+    },
+    {
+      "arm": "N2_new_code_haiku45",
+      "rep": 0,
+      "n": 5,
+      "parsed": 5,
+      "schema_valid": 5,
+      "graded": 5,
+      "correct": 4,
+      "truncated": 0,
+      "refusals": 0,
+      "call_errors": 0,
+      "calls": 5,
+      "input_tokens": 1758,
+      "output_tokens": 586,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.004688,
+      "cost_source": "api_usage_x_price",
+      "unpriced_calls": 0,
+      "latencies_s": [
+        1.8987624860019423,
+        2.555670490000921,
+        2.1684795120017952,
+        2.0282909400011704,
+        2.1265176110027824
+      ],
+      "summary": {
+        "median_latency_s": 2.1265176110027824,
+        "p90_latency_s": 2.555670490000921,
+        "max_latency_s": 2.555670490000921,
+        "mean_input_tokens": 351.6,
+        "mean_output_tokens": 117.2,
+        "cost_per_item_usd": 0.0009376
+      }
+    },
+    {
+      "arm": "N3_new_code_haiku55",
+      "rep": 0,
+      "n": 5,
+      "parsed": 5,
+      "schema_valid": 5,
+      "graded": 5,
+      "correct": 5,
+      "truncated": 0,
+      "refusals": 0,
+      "call_errors": 0,
+      "calls": 5,
+      "input_tokens": 2390,
+      "output_tokens": 995,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0007365,
+      "cost_source": "api_usage_x_price",
+      "unpriced_calls": 0,
+      "latencies_s": [
+        1.888733071002207,
+        2.672473800001171,
+        2.989519121001649,
+        2.357503354000073,
+        2.550107109997043
+      ],
+      "summary": {
+        "median_latency_s": 2.550107109997043,
+        "p90_latency_s": 2.989519121001649,
+        "max_latency_s": 2.989519121001649,
+        "mean_input_tokens": 478.0,
+        "mean_output_tokens": 199.0,
+        "cost_per_item_usd": 0.0001473
+      }
+    },
+    {
+      "arm": "V1_openai_source",
+      "rep": 0,
+      "n": 5,
+      "parsed": 5,
+      "schema_valid": 5,
+      "graded": 5,
+      "correct": 4,
+      "truncated": 0,
+      "refusals": 0,
+      "call_errors": 0,
+      "calls": 5,
+      "input_tokens": 1614,
+      "output_tokens": 481,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.00035380000000000003,
+      "cost_source": "openrouter_usage",
+      "unpriced_calls": 0,
+      "latencies_s": [
+        4.4940283540017845,
+        2.5592869309984962,
+        1.75701091999872,
+        1.339220978999947,
+        1.9844448090007063
+      ],
+      "summary": {
+        "median_latency_s": 1.9844448090007063,
+        "p90_latency_s": 4.4940283540017845,
+        "max_latency_s": 4.4940283540017845,
+        "mean_input_tokens": 322.8,
+        "mean_output_tokens": 96.2,
+        "cost_per_item_usd": 7.076000000000001e-05
+      }
+    },
+    {
+      "arm": "V3_sonnet55_native",
+      "rep": 0,
+      "n": 5,
+      "parsed": 5,
+      "schema_valid": 5,
+      "graded": 5,
+      "correct": 4,
+      "truncated": 0,
+      "refusals": 0,
+      "call_errors": 0,
+      "calls": 5,
+      "input_tokens": 2390,
+      "output_tokens": 720,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.011980000000000001,
+      "cost_source": "api_usage_x_price",
+      "unpriced_calls": 0,
+      "latencies_s": [
+        2.258633464000013,
+        2.8764779009979975,
+        2.584799625001324,
+        2.369789098000183,
+        2.3751555750022817
+      ],
+      "summary": {
+        "median_latency_s": 2.3751555750022817,
+        "p90_latency_s": 2.8764779009979975,
+        "max_latency_s": 2.8764779009979975,
+        "mean_input_tokens": 478.0,
+        "mean_output_tokens": 144.0,
+        "cost_per_item_usd": 0.002396
+      }
+    }
+  ],
+  "details": [
+    {
+      "arm": "N1_old_route_haiku45",
+      "model": "anthropic/claude-haiku-4.5",
+      "provider": "openrouter",
+      "fenced_json_replies": 0,
+      "thinking_blocks": 0,
+      "correct_items": [
+        "ryu-005",
+        "odl-025",
+        "floodlight-035",
+        "onos-045"
+      ],
+      "per_item_cost_usd": [
+        0.00054,
+        0.001292,
+        0.001133,
+        0.000713,
+        0.001005
+      ],
+      "max_output_tokens": 178
+    },
+    {
+      "arm": "N2_new_code_haiku45",
+      "model": "claude-haiku-4-5",
+      "provider": "anthropic",
+      "fenced_json_replies": 5,
+      "thinking_blocks": 0,
+      "correct_items": [
+        "ryu-005",
+        "odl-025",
+        "floodlight-035",
+        "onos-045"
+      ],
+      "per_item_cost_usd": [
+        0.00054,
+        0.001297,
+        0.001133,
+        0.000713,
+        0.001005
+      ],
+      "max_output_tokens": 179
+    },
+    {
+      "arm": "N3_new_code_haiku55",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "fenced_json_replies": 0,
+      "thinking_blocks": 2,
+      "correct_items": [
+        "ryu-005",
+        "onos-015",
+        "odl-025",
+        "floodlight-035",
+        "onos-045"
+      ],
+      "per_item_cost_usd": [
+        6.709999999999999e-05,
+        0.00024280000000000002,
+        0.0001463,
+        8.32e-05,
+        0.0001971
+      ],
+      "max_output_tokens": 374
+    },
+    {
+      "arm": "V1_openai_source",
+      "model": "openai/gpt-4.1-nano",
+      "provider": "openrouter",
+      "fenced_json_replies": 0,
+      "thinking_blocks": 0,
+      "correct_items": [
+        "ryu-005",
+        "odl-025",
+        "floodlight-035",
+        "onos-045"
+      ],
+      "per_item_cost_usd": [
+        4.27e-05,
+        8.97e-05,
+        8.71e-05,
+        5.58e-05,
+        7.85e-05
+      ],
+      "max_output_tokens": 132
+    },
+    {
+      "arm": "V3_sonnet55_native",
+      "model": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "fenced_json_replies": 0,
+      "thinking_blocks": 0,
+      "correct_items": [
+        "ryu-005",
+        "odl-025",
+        "floodlight-035",
+        "onos-045"
+      ],
+      "per_item_cost_usd": [
+        0.001342,
+        0.003386,
+        0.002926,
+        0.001664,
+        0.002662
+      ],
+      "max_output_tokens": 227
+    }
+  ],
+  "agreement": {
+    "N1_vs_N2": {
+      "compared": 5,
+      "agree": 4,
+      "disagree": 1,
+      "disagree_items": [
+        "onos-015"
+      ],
+      "only_baseline": [],
+      "only_candidate": []
+    },
+    "N2_vs_N3": {
+      "compared": 5,
+      "agree": 3,
+      "disagree": 2,
+      "disagree_items": [
+        "odl-025",
+        "onos-015"
+      ],
+      "only_baseline": [],
+      "only_candidate": []
+    },
+    "V1_vs_V3": {
+      "compared": 5,
+      "agree": 3,
+      "disagree": 2,
+      "disagree_items": [
+        "onos-015",
+        "ryu-005"
+      ],
+      "only_baseline": [],
+      "only_candidate": []
+    }
+  },
+  "projections": [
+    {
+      "arm": "N1_old_route_haiku45",
+      "provider": "openrouter",
+      "mean_cost_per_call_usd": 0.0009365999999999999,
+      "max_cost_per_call_usd": 0.001292,
+      "plans": {
+        "full_202x3": {
+          "mean": 0.5675796,
+          "at_max": 0.782952
+        },
+        "headline_178x1": {
+          "mean": 0.16671479999999997,
+          "at_max": 0.22997599999999999
+        },
+        "sample_30x3": {
+          "mean": 0.084294,
+          "at_max": 0.11628
+        },
+        "headline_178x3": {
+          "mean": 0.5001443999999999,
+          "at_max": 0.689928
+        }
+      }
+    },
+    {
+      "arm": "N2_new_code_haiku45",
+      "provider": "anthropic",
+      "mean_cost_per_call_usd": 0.0009376,
+      "max_cost_per_call_usd": 0.001297,
+      "plans": {
+        "full_202x3": {
+          "mean": 0.5681856000000001,
+          "at_max": 0.785982
+        },
+        "headline_178x1": {
+          "mean": 0.1668928,
+          "at_max": 0.230866
+        },
+        "sample_30x3": {
+          "mean": 0.084384,
+          "at_max": 0.11673
+        },
+        "headline_178x3": {
+          "mean": 0.5006784,
+          "at_max": 0.6925979999999999
+        }
+      }
+    },
+    {
+      "arm": "N3_new_code_haiku55",
+      "provider": "anthropic",
+      "mean_cost_per_call_usd": 0.0001473,
+      "max_cost_per_call_usd": 0.00024280000000000002,
+      "plans": {
+        "full_202x3": {
+          "mean": 0.0892638,
+          "at_max": 0.1471368
+        },
+        "headline_178x1": {
+          "mean": 0.0262194,
+          "at_max": 0.043218400000000004
+        },
+        "sample_30x3": {
+          "mean": 0.013257,
+          "at_max": 0.021852000000000003
+        },
+        "headline_178x3": {
+          "mean": 0.0786582,
+          "at_max": 0.1296552
+        }
+      }
+    },
+    {
+      "arm": "V1_openai_source",
+      "provider": "openrouter",
+      "mean_cost_per_call_usd": 7.076000000000001e-05,
+      "max_cost_per_call_usd": 8.97e-05,
+      "plans": {
+        "full_202x3": {
+          "mean": 0.042880560000000005,
+          "at_max": 0.0543582
+        },
+        "headline_178x1": {
+          "mean": 0.01259528,
+          "at_max": 0.0159666
+        },
+        "sample_30x3": {
+          "mean": 0.006368400000000001,
+          "at_max": 0.008073
+        },
+        "headline_178x3": {
+          "mean": 0.03778584,
+          "at_max": 0.0478998
+        }
+      }
+    },
+    {
+      "arm": "V3_sonnet55_native",
+      "provider": "anthropic",
+      "mean_cost_per_call_usd": 0.002396,
+      "max_cost_per_call_usd": 0.003386,
+      "plans": {
+        "full_202x3": {
+          "mean": 1.4519760000000002,
+          "at_max": 2.0519160000000003
+        },
+        "headline_178x1": {
+          "mean": 0.42648800000000003,
+          "at_max": 0.602708
+        },
+        "sample_30x3": {
+          "mean": 0.21564,
+          "at_max": 0.30474
+        },
+        "headline_178x3": {
+          "mean": 1.2794640000000002,
+          "at_max": 1.808124
+        }
+      }
+    }
+  ],
+  "summary": {
+    "N1_old_route_haiku45": {
+      "parsed": 5,
+      "correct": 4,
+      "n": 5,
+      "truncated": 0,
+      "refusals": 0
+    },
+    "N2_new_code_haiku45": {
+      "parsed": 5,
+      "correct": 4,
+      "n": 5,
+      "truncated": 0,
+      "refusals": 0
+    },
+    "N3_new_code_haiku55": {
+      "parsed": 5,
+      "correct": 5,
+      "n": 5,
+      "truncated": 0,
+      "refusals": 0
+    },
+    "V1_openai_source": {
+      "parsed": 5,
+      "correct": 4,
+      "n": 5,
+      "truncated": 0,
+      "refusals": 0
+    },
+    "V3_sonnet55_native": {
+      "parsed": 5,
+      "correct": 4,
+      "n": 5,
+      "truncated": 0,
+      "refusals": 0
+    }
+  }
+}
