@@ -1,0 +1,109 @@
+{
+  "study": "scanner",
+  "script": "scripts/scan_subject.py",
+  "git_commit": "4689397",
+  "date": "2026-12-23",
+  "subject": "ibn-llm",
+  "subject_commit": "f425ea5",
+  "models": [],
+  "provider": "none",
+  "cost_usd": 0.0,
+  "scan": {
+    "root": "<ibn-llm clone>",
+    "files_scanned": 51,
+    "clients": [
+      {
+        "file": "src/conflict/legacy/parse_rule.py",
+        "line": 274,
+        "cls": "OpenAI",
+        "provider": "openrouter",
+        "base_url": "https://openrouter.ai/api/v1",
+        "target": "client"
+      },
+      {
+        "file": "src/parser/intent_parser.py",
+        "line": 322,
+        "cls": "OpenAI",
+        "provider": "openrouter",
+        "base_url": "https://openrouter.ai/api/v1",
+        "target": "client"
+      },
+      {
+        "file": "src/verify_llm_access.py",
+        "line": 11,
+        "cls": "OpenAI",
+        "provider": "openrouter",
+        "base_url": "https://openrouter.ai/api/v1",
+        "target": "client"
+      }
+    ],
+    "call_sites": [
+      {
+        "file": "src/conflict/legacy/parse_rule.py",
+        "line": 284,
+        "api": "openai.chat.completions.create",
+        "model": "anthropic/claude-haiku-4.5",
+        "model_expr": "'anthropic/claude-haiku-4.5'",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "'anthropic/claude-haiku-4.5'",
+          "max_tokens": "512",
+          "messages": "[{'role': 'system', 'content': system}, {'role': 'user', 'content': f'Controller: {controller}\\nRule: {raw}'}]"
+        },
+        "fields": [
+          "choices[0].message.content"
+        ],
+        "function": "_parse_via_llm",
+        "receiver": "client",
+        "confidence": "high",
+        "response_escapes": false
+      },
+      {
+        "file": "src/parser/intent_parser.py",
+        "line": 336,
+        "api": "openai.chat.completions.create",
+        "model": "anthropic/claude-haiku-4.5",
+        "model_expr": "OPENROUTER_MODEL",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "OPENROUTER_MODEL",
+          "max_tokens": "512",
+          "messages": "[{'role': 'system', 'content': SYSTEM_PROMPT}, {'role': 'user', 'content': user_message}]",
+          "response_format": "{'type': 'json_object'}"
+        },
+        "fields": [
+          "choices[0].message.content"
+        ],
+        "function": "translate_intent",
+        "receiver": "client",
+        "confidence": "high",
+        "response_escapes": false
+      },
+      {
+        "file": "src/verify_llm_access.py",
+        "line": 12,
+        "api": "openai.chat.completions.create",
+        "model": "anthropic/claude-haiku-4.5",
+        "model_expr": "'anthropic/claude-haiku-4.5'",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "'anthropic/claude-haiku-4.5'",
+          "max_tokens": "64",
+          "messages": "[{'role': 'user', 'content': 'Reply with exactly: IBN-LLM ready'}]"
+        },
+        "fields": [
+          "choices[0].message.content"
+        ],
+        "function": null,
+        "receiver": "client",
+        "confidence": "high",
+        "response_escapes": false
+      }
+    ],
+    "wrappers": [],
+    "errors": []
+  }
+}

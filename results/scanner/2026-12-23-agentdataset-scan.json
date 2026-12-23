@@ -1,0 +1,92 @@
+{
+  "study": "scanner",
+  "script": "scripts/scan_subject.py",
+  "git_commit": "4689397-dirty",
+  "date": "2026-12-23",
+  "subject": "agentdataset",
+  "subject_commit": "639999e",
+  "models": [],
+  "provider": "none",
+  "cost_usd": 0.0,
+  "scan": {
+    "root": "<agentdataset clone>",
+    "files_scanned": 61,
+    "clients": [],
+    "call_sites": [
+      {
+        "file": "agentdataset/core/extractor.py",
+        "line": 441,
+        "api": "litellm.completion",
+        "model": null,
+        "model_expr": "m",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "m",
+          "messages": "[{'role': 'system', 'content': system_prompt or EXTRACTION_PROMPT}, {'role': 'user', 'content': prompt}]",
+          "response_format": "{'type': 'json_object'}",
+          "api_key": "api_key",
+          "temperature": "0",
+          "num_retries": "num_retries"
+        },
+        "fields": [
+          "choices",
+          "choices[0].message.content"
+        ],
+        "function": "Extractor._extract_with_llm",
+        "receiver": "litellm",
+        "confidence": "high",
+        "response_escapes": true
+      },
+      {
+        "file": "agentdataset/core/extractor.py",
+        "line": 554,
+        "api": "litellm.completion",
+        "model": null,
+        "model_expr": "m",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "m",
+          "messages": "[{'role': 'user', 'content': prompt}]",
+          "api_key": "api_key",
+          "temperature": "0",
+          "num_retries": "num_retries"
+        },
+        "fields": [
+          "choices",
+          "choices[0].message.content"
+        ],
+        "function": "Extractor.llm_call",
+        "receiver": "litellm",
+        "confidence": "high",
+        "response_escapes": true
+      },
+      {
+        "file": "benchmark.py",
+        "line": 1299,
+        "api": "litellm.completion",
+        "model": null,
+        "model_expr": "p['model']",
+        "stream": false,
+        "is_async": false,
+        "params": {
+          "model": "p['model']",
+          "messages": "[{'role': 'system', 'content': EXTRACTION_PROMPT}, {'role': 'user', 'content': f'Extract stats from this text:\\n\\n{_S...",
+          "response_format": "{'type': 'json_object'}",
+          "num_retries": "0"
+        },
+        "fields": [
+          "usage.prompt_tokens",
+          "usage.completion_tokens"
+        ],
+        "function": "run_cost_latency_analysis",
+        "receiver": "litellm",
+        "confidence": "high",
+        "response_escapes": true
+      }
+    ],
+    "wrappers": [],
+    "errors": []
+  }
+}
