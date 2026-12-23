@@ -46,6 +46,7 @@ def canon(obj: object) -> str:
 
 def main(argv: list[str]) -> int:
     clone = Path(argv[0]).resolve()
+    kit_commit = git_commit()  # before any output is written, so the tree state is the input's
     src = clone / "src"
     # Import the subject's own checks without its import-time load_dotenv().
     sys.modules.setdefault("dotenv", types.SimpleNamespace(load_dotenv=lambda *a, **k: None))
@@ -119,7 +120,7 @@ def main(argv: list[str]) -> int:
     }
     manifest = {
         "script": "scripts/build_ibn_inputs.py",
-        "kit_commit": git_commit(),
+        "kit_commit": kit_commit,
         "date": utc_date(),
         "subject": "ibn-llm",
         "subject_commit": git_commit(clone),
