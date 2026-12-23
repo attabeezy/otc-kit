@@ -1,0 +1,423 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: otc-kit migration <noreply@example.invalid>
+Date: Wed, 23 Dec 2026 21:46:10 +0000
+Subject: [PATCH 1/3] refactor(parser): call Claude through the native
+ Anthropic API instead of OpenAI SDK + OpenRouter
+
+translate_intent now uses anthropic.Anthropic().messages.create with a top-level system
+prompt, reads text blocks by type, and raises ValueError on refusal or max_tokens.
+Default model stays Haiku 4.5 (claude-haiku-4-5, max_tokens 512). Haiku 5.5 and
+Sonnet 5.5 get max_tokens 4096 and effort low because they think by default.
+response_format json_object has no schema-free equivalent; the prompt and
+_validate_schema keep enforcing JSON shape as before.
+---
+ pyproject.toml              |   2 +-
+ src/parser/intent_parser.py |  66 +++++++++++++--------
+ tests/test_parser.py        | 115 ++++++++++++++++++++++++++----------
+ tests/test_reproduction.py  |   2 +-
+ uv.lock                     |   5 +-
+ 5 files changed, 131 insertions(+), 59 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index e6f7a82..2c36368 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -18,7 +18,7 @@ presentation = ["matplotlib>=3.11.1", "python-pptx>=1.0.2"]
+ 
+ [dependency-groups]
+ # Full test suite includes experimental translation/controller integration tests.
+-dev = ["jupyterlab", "openai", "pytest", "python-dotenv"]
++dev = ["anthropic", "jupyterlab", "openai", "pytest", "python-dotenv"]
+ 
+ [tool.uv]
+ package = false
+diff --git a/src/parser/intent_parser.py b/src/parser/intent_parser.py
+index e9f1ab5..7e15c23 100644
+--- a/src/parser/intent_parser.py
++++ b/src/parser/intent_parser.py
+@@ -1,15 +1,29 @@
+ """LLM-driven intent-to-flow-rule translator."""
+ 
+ import json
+-import os
+ import re
+ 
+-import openai
++import anthropic
+ from dotenv import load_dotenv
+ 
+ load_dotenv()
+ 
+-OPENROUTER_MODEL = "anthropic/claude-haiku-4.5"
++# Native Anthropic API (migrated from the OpenAI SDK + OpenRouter route, which used the
++# OpenRouter slug "anthropic/claude-haiku-4.5"). Same model by default, so the migration changes
++# the route and the code, not the model.
++CLAUDE_MODEL = "claude-haiku-4-5"
++
++# Per-model request settings. Claude Haiku 4.5 does not think unless asked, so the original
++# 512-token cap still fits a flow rule. Claude Haiku 5.5 and Claude Sonnet 5.5 think by default and
++# thinking counts toward max_tokens, so 512 can end the response before any text; they get a larger
++# cap and low effort. These values are a proposal to confirm with a small measurement before any
++# sweep. Haiku 4.5 rejects the effort parameter, so it is sent only where supported.
++MODEL_SETTINGS: dict[str, dict] = {
++    "claude-haiku-4-5": {"max_tokens": 512},
++    "claude-haiku-5-5": {"max_tokens": 4096, "output_config": {"effort": "low"}},
++    "claude-sonnet-5-5": {"max_tokens": 4096, "output_config": {"effort": "low"}},
++}
++DEFAULT_SETTINGS: dict = {"max_tokens": 4096}
+ 
+ SYSTEM_PROMPT = """\
+ You are an SDN flow rule compiler. Given a plain English network intent and a target \
+@@ -306,44 +320,48 @@ def _build_few_shot_text(controller: str) -> str:
+     return "\n".join(lines)
+ 
+ 
+-def translate_intent(intent: str, controller: str = "Ryu") -> dict:
++def translate_intent(intent: str, controller: str = "Ryu", model: str | None = None) -> dict:
+     """Translate a plain English intent into a controller flow rule dict.
+ 
+     Args:
+         intent: Natural language network configuration request.
+         controller: Target SDN controller ('Ryu', 'ONOS', 'ODL', 'Floodlight').
++        model: Claude model ID; defaults to CLAUDE_MODEL.
+ 
+     Returns:
+         Parsed flow rule dict.
+ 
+     Raises:
+-        ValueError: If the LLM output cannot be parsed as valid JSON.
++        ValueError: If the LLM output cannot be parsed as valid JSON, fails the schema,
++            was cut off at max_tokens, or was refused.
+     """
+-    client = openai.OpenAI(
+-        api_key=os.environ["OPENROUTER_API_KEY"],
+-        base_url="https://openrouter.ai/api/v1",
+-    )
++    model = model or CLAUDE_MODEL
++    client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+ 
+     few_shot = _build_few_shot_text(controller)
+     user_message = f"{few_shot}Intent: {intent}\nController: {controller}\nFlow rule:"
+ 
+-    # response_format mode: OpenRouter's strict `json_schema` structured-output mode
+-    # is an OpenAI-endpoint feature whose support is translated per upstream provider;
+-    # for an Anthropic-backed route (anthropic/claude-haiku-4.5) that translation isn't
+-    # reliably available. We use the widely-supported `json_object` mode (guarantees
+-    # syntactically valid JSON, not schema-conformant) and enforce the schema ourselves
+-    # below via `_validate_schema`, so malformed/off-schema output is still caught.
+-    response = client.chat.completions.create(
+-        model=OPENROUTER_MODEL,
+-        max_tokens=512,
+-        messages=[
+-            {"role": "system", "content": SYSTEM_PROMPT},
+-            {"role": "user", "content": user_message},
+-        ],
+-        response_format={"type": "json_object"},
++    # The OpenRouter route sent response_format={"type": "json_object"}. The Messages API has no
++    # schema-free JSON mode, and output_config.format would need a closed schema (every object
++    # with additionalProperties: false), which the open `match` objects in FLOW_SCHEMAS cannot
++    # express. So, as before, the prompt asks for JSON only and _validate_schema enforces shape.
++    response = client.messages.create(
++        model=model,
++        system=SYSTEM_PROMPT,
++        messages=[{"role": "user", "content": user_message}],
++        **MODEL_SETTINGS.get(model, DEFAULT_SETTINGS),
+     )
+ 
+-    raw = response.choices[0].message.content.strip()
++    if response.stop_reason == "refusal":
++        category = getattr(getattr(response, "stop_details", None), "category", None)
++        raise ValueError(f"LLM refused the request (stop_reason=refusal, category={category})")
++    if response.stop_reason == "max_tokens":
++        raise ValueError(
++            "LLM output truncated (stop_reason=max_tokens); raise max_tokens or lower effort"
++        )
++
++    # Read text blocks by type: on models that think, the first block is a thinking block.
++    raw = "".join(b.text for b in response.content if b.type == "text").strip()
+ 
+     # Strip markdown fences if the model adds them despite instructions
+     raw = re.sub(r"^```[a-z]*\n?", "", raw)
+diff --git a/tests/test_parser.py b/tests/test_parser.py
+index 2ea5516..990e299 100644
+--- a/tests/test_parser.py
++++ b/tests/test_parser.py
+@@ -1,6 +1,9 @@
+ """Unit tests for src/parser/intent_parser.py's translate_intent() error handling.
+ 
+-translate_intent() calls the OpenRouter/OpenAI chat completions API and then:
++translate_intent() calls the Anthropic Messages API (migrated from the OpenAI SDK
++pointed at OpenRouter) and then:
++  0. raises ValueError on stop_reason "refusal" or "max_tokens", and joins the
++     text blocks by type (a thinking block can come first),
+   1. strips defensive markdown code fences from the raw response text,
+   2. json.loads()'s the result, re-raising json.JSONDecodeError as
+      ValueError("LLM returned non-JSON output: ...") on failure,
+@@ -16,8 +19,8 @@ still be caught by evaluate_intent2flow.py's handler but would break anyone
+ depending on `except ValueError` directly, and would go unnoticed without a
+ test.
+ 
+-No real network calls are made anywhere in this file: openai.OpenAI is
+-patched so `client.chat.completions.create(...)` returns an in-memory fake
++No real network calls are made anywhere in this file: anthropic.Anthropic is
++patched so `client.messages.create(...)` returns an in-memory fake
+ response object built by `_fake_response()`.
+ """
+ 
+@@ -32,24 +35,27 @@ from parser.intent_parser import FLOW_SCHEMAS, translate_intent
+ 
+ @pytest.fixture(autouse=True)
+ def _fake_api_key(monkeypatch):
+-    """translate_intent() reads os.environ['OPENROUTER_API_KEY'] before building
+-    the (mocked) client. Set a dummy value so tests don't depend on a real
+-    .env file being present, and never risk touching a real key."""
+-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-dummy-key")
++    """The (mocked) Anthropic client would read ANTHROPIC_API_KEY. Set a dummy
++    value so tests don't depend on a real .env file being present, and never
++    risk touching a real key."""
++    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-dummy-key")
+ 
+ 
+-def _fake_response(content: str):
+-    """Build a minimal fake object matching response.choices[0].message.content."""
+-    message = SimpleNamespace(content=content)
+-    choice = SimpleNamespace(message=message)
+-    return SimpleNamespace(choices=[choice])
++def _fake_response(content: str, stop_reason: str = "end_turn", thinking: bool = False):
++    """Build a minimal fake Messages API response: a list of typed content blocks."""
++    blocks = []
++    if thinking:
++        blocks.append(SimpleNamespace(type="thinking", thinking="", signature="sig"))
++    if content is not None:
++        blocks.append(SimpleNamespace(type="text", text=content))
++    return SimpleNamespace(content=blocks, stop_reason=stop_reason, stop_details=None)
+ 
+ 
+-def _mock_client(content: str):
+-    """Return a MagicMock standing in for openai.OpenAI(...) whose
+-    chat.completions.create(...) returns a fake response wrapping `content`."""
++def _mock_client(content: str, **kwargs):
++    """Return a MagicMock standing in for anthropic.Anthropic(...) whose
++    messages.create(...) returns a fake response wrapping `content`."""
+     client = MagicMock()
+-    client.chat.completions.create.return_value = _fake_response(content)
++    client.messages.create.return_value = _fake_response(content, **kwargs)
+     return client
+ 
+ 
+@@ -112,12 +118,12 @@ class TestValidJSONPerController:
+     def test_valid_payload_returns_parsed_dict(self, controller):
+         payload = VALID_PAYLOADS[controller]
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             result = translate_intent("some intent", controller=controller)
+         assert result == payload
+         # Confirm the (mocked) API was "called" -- i.e. we exercised the real
+         # code path -- but never touched the network.
+-        fake_client.chat.completions.create.assert_called_once()
++        fake_client.messages.create.assert_called_once()
+ 
+ 
+ class TestNonJSONResponse:
+@@ -125,7 +131,7 @@ class TestNonJSONResponse:
+ 
+     def test_plain_text_raises_value_error(self):
+         fake_client = _mock_client("Sure! Here is a flow rule for switch 1.")
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="LLM returned non-JSON output"):
+                 translate_intent("some intent", controller="Ryu")
+ 
+@@ -138,7 +144,7 @@ class TestMarkdownFenceStripping:
+         payload = VALID_PAYLOADS["Ryu"]
+         fenced = f"```json\n{json.dumps(payload)}\n```"
+         fake_client = _mock_client(fenced)
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             result = translate_intent("some intent", controller="Ryu")
+         assert result == payload
+ 
+@@ -146,7 +152,7 @@ class TestMarkdownFenceStripping:
+         payload = VALID_PAYLOADS["Floodlight"]
+         fenced = f"```\n{json.dumps(payload)}\n```"
+         fake_client = _mock_client(fenced)
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             result = translate_intent("some intent", controller="Floodlight")
+         assert result == payload
+ 
+@@ -159,13 +165,13 @@ class TestTruncatedOrMalformedJSON:
+         payload = VALID_PAYLOADS["Ryu"]
+         truncated = json.dumps(payload)[:-1]  # drop the final closing brace
+         fake_client = _mock_client(truncated)
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="LLM returned non-JSON output"):
+                 translate_intent("some intent", controller="Ryu")
+ 
+     def test_empty_string_raises_value_error(self):
+         fake_client = _mock_client("")
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="LLM returned non-JSON output"):
+                 translate_intent("some intent", controller="Ryu")
+ 
+@@ -177,7 +183,7 @@ class TestSchemaViolation:
+     def test_ryu_missing_required_priority_field(self):
+         payload = {k: v for k, v in VALID_PAYLOADS["Ryu"].items() if k != "priority"}
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="missing required field 'priority'"):
+                 translate_intent("some intent", controller="Ryu")
+ 
+@@ -185,7 +191,7 @@ class TestSchemaViolation:
+         payload = dict(VALID_PAYLOADS["Ryu"])
+         payload["priority"] = "100"  # should be an integer, not a string
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match=r"priority: expected integer, got str"):
+                 translate_intent("some intent", controller="Ryu")
+ 
+@@ -193,14 +199,14 @@ class TestSchemaViolation:
+         payload = json.loads(json.dumps(VALID_PAYLOADS["ONOS"]))  # deep copy
+         del payload["flows"][0]["treatment"]
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="missing required field 'treatment'"):
+                 translate_intent("some intent", controller="ONOS")
+ 
+     def test_floodlight_missing_required_switch_field(self):
+         payload = {k: v for k, v in VALID_PAYLOADS["Floodlight"].items() if k != "switch"}
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError, match="missing required field 'switch'"):
+                 translate_intent("some intent", controller="Floodlight")
+ 
+@@ -210,7 +216,7 @@ class TestSchemaViolation:
+         payload = {k: v for k, v in VALID_PAYLOADS["Ryu"].items() if k != "priority"}
+         raw = json.dumps(payload)
+         fake_client = _mock_client(raw)
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client):
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
+             with pytest.raises(ValueError) as exc_info:
+                 translate_intent("some intent", controller="Ryu")
+         message = str(exc_info.value)
+@@ -219,13 +225,58 @@ class TestSchemaViolation:
+ 
+ 
+ class TestNoRealNetworkCalls:
+-    """Guard test: translate_intent() must never construct a real OpenAI client
+-    when openai.OpenAI is unpatched-but-blocked, confirming our mocking approach
++    """Guard test: translate_intent() must never construct a real Anthropic client
++    when anthropic.Anthropic is patched, confirming our mocking approach
+     actually intercepts the call site used by intent_parser.py."""
+ 
+-    def test_openai_client_constructor_is_the_patched_mock(self):
++    def test_anthropic_client_constructor_is_the_patched_mock(self):
+         payload = VALID_PAYLOADS["Ryu"]
+         fake_client = _mock_client(json.dumps(payload))
+-        with patch("parser.intent_parser.openai.OpenAI", return_value=fake_client) as mock_ctor:
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client) as mock_ctor:
+             translate_intent("some intent", controller="Ryu")
+         mock_ctor.assert_called_once()
++
++
++class TestMessagesApiMigration:
++    """Behaviour specific to the native Messages API migration."""
++
++    def test_thinking_block_first_is_skipped(self):
++        payload = VALID_PAYLOADS["Ryu"]
++        fake_client = _mock_client(json.dumps(payload), thinking=True)
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
++            assert translate_intent("some intent", controller="Ryu") == payload
++
++    def test_max_tokens_stop_raises_truncation_error(self):
++        fake_client = _mock_client(None, stop_reason="max_tokens", thinking=True)
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
++            with pytest.raises(ValueError, match="truncated"):
++                translate_intent("some intent", controller="Ryu")
++
++    def test_refusal_raises_value_error(self):
++        fake_client = _mock_client(None, stop_reason="refusal")
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
++            with pytest.raises(ValueError, match="refused"):
++                translate_intent("some intent", controller="Ryu")
++
++    def test_request_shape_default_model(self):
++        fake_client = _mock_client(json.dumps(VALID_PAYLOADS["Ryu"]))
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
++            translate_intent("some intent", controller="Ryu")
++        kwargs = fake_client.messages.create.call_args.kwargs
++        assert kwargs["model"] == "claude-haiku-4-5"
++        assert kwargs["max_tokens"] == 512
++        assert isinstance(kwargs["system"], str)
++        assert [m["role"] for m in kwargs["messages"]] == ["user"]
++        for absent in ("temperature", "top_p", "response_format", "output_config", "thinking"):
++            assert absent not in kwargs
++
++    @pytest.mark.parametrize("model", ["claude-haiku-5-5", "claude-sonnet-5-5"])
++    def test_request_shape_thinking_models(self, model):
++        fake_client = _mock_client(json.dumps(VALID_PAYLOADS["Ryu"]))
++        with patch("parser.intent_parser.anthropic.Anthropic", return_value=fake_client):
++            translate_intent("some intent", controller="Ryu", model=model)
++        kwargs = fake_client.messages.create.call_args.kwargs
++        assert kwargs["model"] == model
++        assert kwargs["max_tokens"] >= 2048
++        assert kwargs["output_config"] == {"effort": "low"}
++        assert "thinking" not in kwargs and "temperature" not in kwargs
+diff --git a/tests/test_reproduction.py b/tests/test_reproduction.py
+index b621c85..72901cb 100644
+--- a/tests/test_reproduction.py
++++ b/tests/test_reproduction.py
+@@ -90,7 +90,7 @@ path = root / "scripts" / "run_research_validation.py"
+ spec = importlib.util.spec_from_file_location("run_research_validation_probe", path)
+ module = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(module)
+-bad = sorted({"openai", "dotenv", "ryu", "eventlet", "pptx", "matplotlib"} & set(sys.modules))
++bad = sorted({"anthropic", "openai", "dotenv", "ryu", "eventlet", "pptx", "matplotlib"} & set(sys.modules))
+ if bad:
+     print("optional modules imported: " + ", ".join(bad))
+     raise SystemExit(1)
+diff --git a/uv.lock b/uv.lock
+index bb3b0b3..1498f32 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -1,5 +1,5 @@
+ version = 1
+-revision = 3
++revision = 5
+ requires-python = "==3.12.*"
+ resolution-markers = [
+     "sys_platform == 'win32'",
+@@ -462,6 +462,7 @@ wheels = [
+ name = "ibn-llm"
+ version = "0.1.0"
+ source = { virtual = "." }
++default-groups = []
+ dependencies = [
+     { name = "openpyxl" },
+     { name = "pandas" },
+@@ -485,6 +486,7 @@ presentation = [
+ 
+ [package.dev-dependencies]
+ dev = [
++    { name = "anthropic" },
+     { name = "jupyterlab" },
+     { name = "openai" },
+     { name = "pytest" },
+@@ -508,6 +510,7 @@ provides-extras = ["llm", "controller", "presentation"]
+ 
+ [package.metadata.requires-dev]
+ dev = [
++    { name = "anthropic" },
+     { name = "jupyterlab" },
+     { name = "openai" },
+     { name = "pytest" },
+-- 
+2.56.1
+

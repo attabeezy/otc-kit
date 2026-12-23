@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: otc-kit migration <noreply@example.invalid>
+Date: Wed, 23 Dec 2026 21:47:08 +0000
+Subject: [PATCH 3/3] refactor: native Anthropic API in the access probe;
+ operational script checks ANTHROPIC_API_KEY
+
+---
+ scripts/run_operational_validation.py |  8 ++++----
+ src/verify_llm_access.py              | 16 ++++++++--------
+ 2 files changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/scripts/run_operational_validation.py b/scripts/run_operational_validation.py
+index 4ff4c23..e461c25 100644
+--- a/scripts/run_operational_validation.py
++++ b/scripts/run_operational_validation.py
+@@ -1,7 +1,7 @@
+ """Live End-to-End Operational Validation Script.
+ 
+ Executes a complete, verifiable operational validation run using live LLM calls:
+-1. Real translation via anthropic/claude-haiku-4.5 via OpenRouter API.
++1. Real translation via claude-haiku-4-5 on the native Anthropic API.
+ 2. Canonical schema validation and domain verification.
+ 3. Formal symbolic conflict detection gating.
+ 4. Pure-Python OpenFlow 1.3 switch actuation.
+@@ -31,8 +31,8 @@ def main() -> None:
+     print("Zero hand-waving: Live API calls, symbolic gating, packet observation")
+     print("=" * 70)
+ 
+-    if not os.environ.get("OPENROUTER_API_KEY"):
+-        print("ERROR: OPENROUTER_API_KEY is not set in environment or .env!")
++    if not os.environ.get("ANTHROPIC_API_KEY"):
++        print("ERROR: ANTHROPIC_API_KEY is not set in environment or .env!")
+         sys.exit(1)
+ 
+     pipeline = LivePipelineOrchestrator(dpid=1)
+@@ -43,7 +43,7 @@ def main() -> None:
+     intent1 = "In switch 1, forward TCP traffic on port 80 destined for 10.0.0.3 through port 2."
+     print(f"\n[Scenario 1] Submitting Intent 1:")
+     print(f"  Intent: \"{intent1}\"")
+-    print("  -> Querying live LLM (anthropic/claude-haiku-4.5)...")
++    print("  -> Querying live LLM (claude-haiku-4-5)...")
+ 
+     res1 = pipeline.process_intent(intent1, controller="Ryu")
+     print(f"  -> Pipeline Status: {res1['status']}")
+diff --git a/src/verify_llm_access.py b/src/verify_llm_access.py
+index b4388d1..83ef7b3 100644
+--- a/src/verify_llm_access.py
++++ b/src/verify_llm_access.py
+@@ -1,17 +1,17 @@
+ import os
+-import openai
++
++import anthropic
+ from dotenv import load_dotenv
+ 
+ load_dotenv()
+ 
+-key = os.environ.get("OPENROUTER_API_KEY")
+-if not key:
+-    raise SystemExit("OPENROUTER_API_KEY not set in .env")
++if not os.environ.get("ANTHROPIC_API_KEY"):
++    raise SystemExit("ANTHROPIC_API_KEY not set in .env")
+ 
+-client = openai.OpenAI(api_key=key, base_url="https://openrouter.ai/api/v1")
+-response = client.chat.completions.create(
+-    model="anthropic/claude-haiku-4.5",
++client = anthropic.Anthropic()
++response = client.messages.create(
++    model="claude-haiku-4-5",
+     max_tokens=64,
+     messages=[{"role": "user", "content": "Reply with exactly: IBN-LLM ready"}],
+ )
+-print(response.choices[0].message.content)
++print("".join(b.text for b in response.content if b.type == "text"))
+-- 
+2.56.1
+

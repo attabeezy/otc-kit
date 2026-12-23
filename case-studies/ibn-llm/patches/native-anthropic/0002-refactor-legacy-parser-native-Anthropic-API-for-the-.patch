@@ -1,0 +1,136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: otc-kit migration <noreply@example.invalid>
+Date: Wed, 23 Dec 2026 21:46:47 +0000
+Subject: [PATCH 2/3] refactor(legacy parser): native Anthropic API for the LLM
+ fallback, with offline tests
+
+The fallback had no tests; added fake-client tests for the success path (thinking
+block first, fenced JSON), truncation and refusal, and the no-fallback path.
+---
+ src/conflict/legacy/parse_rule.py | 35 ++++++++++---------
+ tests/test_legacy_llm_fallback.py | 58 +++++++++++++++++++++++++++++++
+ 2 files changed, 76 insertions(+), 17 deletions(-)
+ create mode 100644 tests/test_legacy_llm_fallback.py
+
+diff --git a/src/conflict/legacy/parse_rule.py b/src/conflict/legacy/parse_rule.py
+index 2b88cfe..e11ced6 100644
+--- a/src/conflict/legacy/parse_rule.py
++++ b/src/conflict/legacy/parse_rule.py
+@@ -264,32 +264,33 @@ def parse_rule(
+         ) from e
+ 
+ 
+-def _parse_via_llm(raw: str, controller: str) -> Rule:
+-    """Secondary fallback: ask an LLM to coerce an unparseable rule string."""
+-    import os
+-    import openai
++def _parse_via_llm(raw: str, controller: str, model: str = "claude-haiku-4-5") -> Rule:
++    """Secondary fallback: ask an LLM to coerce an unparseable rule string.
++
++    Uses the native Anthropic API (migrated from the OpenAI SDK pointed at OpenRouter's
++    "anthropic/claude-haiku-4.5"). The default model is the same Haiku 4.5.
++    """
++    import anthropic
+     from dotenv import load_dotenv
+ 
+     load_dotenv()
+-    client = openai.OpenAI(
+-        api_key=os.environ["OPENROUTER_API_KEY"],
+-        base_url="https://openrouter.ai/api/v1",
+-    )
++    client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+     system = (
+         "You convert a raw SDN flow rule (any controller's native format) into "
+         'JSON: {"dpid": int|null, "table_id": int|null, "priority": int|null, '
+         '"match": {field: value}, "actions": [{"type": str, "port": int}]}. '
+         "Output ONLY the JSON object."
+     )
+-    response = client.chat.completions.create(
+-        model="anthropic/claude-haiku-4.5",
+-        max_tokens=512,
+-        messages=[
+-            {"role": "system", "content": system},
+-            {"role": "user", "content": f"Controller: {controller}\nRule: {raw}"},
+-        ],
++    response = client.messages.create(
++        model=model,
++        max_tokens=512 if model == "claude-haiku-4-5" else 4096,
++        system=system,
++        messages=[{"role": "user", "content": f"Controller: {controller}\nRule: {raw}"}],
+     )
+-    text = re.sub(r"^```[a-z]*\n?|\n?```$", "", response.choices[0].message.content.strip())
++    if response.stop_reason in ("refusal", "max_tokens"):
++        raise UnparseableRuleError(f"LLM fallback stopped with stop_reason={response.stop_reason}")
++    # Read text blocks by type: a thinking block can come first on newer models.
++    text = "".join(b.text for b in response.content if b.type == "text").strip()
++    text = re.sub(r"^```[a-z]*\n?|\n?```$", "", text)
+     canonical = json.loads(text)
+     return rule_from_dict(canonical, controller=controller)
+-
+diff --git a/tests/test_legacy_llm_fallback.py b/tests/test_legacy_llm_fallback.py
+new file mode 100644
+index 0000000..020049a
+--- /dev/null
++++ b/tests/test_legacy_llm_fallback.py
+@@ -0,0 +1,58 @@
++"""Offline tests for the legacy parser's LLM fallback (conflict.legacy.parse_rule).
++
++anthropic.Anthropic and dotenv.load_dotenv are patched; no network call is made.
++"""
++
++import json
++from types import SimpleNamespace
++from unittest.mock import MagicMock, patch
++
++import pytest
++
++from conflict.legacy.parse_rule import UnparseableRuleError, parse_rule
++
++CANONICAL = {
++    "dpid": 1,
++    "table_id": 0,
++    "priority": 10,
++    "match": {"in_port": 1},
++    "actions": [{"type": "OUTPUT", "port": 2}],
++}
++
++
++def _client(text, stop_reason="end_turn", thinking=False):
++    blocks = [SimpleNamespace(type="thinking", thinking="", signature="s")] if thinking else []
++    if text is not None:
++        blocks.append(SimpleNamespace(type="text", text=text))
++    client = MagicMock()
++    client.messages.create.return_value = SimpleNamespace(content=blocks, stop_reason=stop_reason)
++    return client
++
++
++def _run(client, raw="not a rule at all"):
++    with patch("anthropic.Anthropic", return_value=client), patch("dotenv.load_dotenv"):
++        return parse_rule(raw, controller="Ryu", llm_fallback=True)
++
++
++def test_fallback_parses_fenced_json_after_thinking_block():
++    client = _client(f"```json\n{json.dumps(CANONICAL)}\n```", thinking=True)
++    rule, used_llm = _run(client)
++    assert used_llm is True
++    assert rule.priority == 10
++    kwargs = client.messages.create.call_args.kwargs
++    assert kwargs["model"] == "claude-haiku-4-5" and kwargs["max_tokens"] == 512
++    assert isinstance(kwargs["system"], str)
++    assert [m["role"] for m in kwargs["messages"]] == ["user"]
++
++
++@pytest.mark.parametrize("stop", ["max_tokens", "refusal"])
++def test_fallback_raises_on_truncation_or_refusal(stop):
++    with pytest.raises(UnparseableRuleError, match=stop):
++        _run(_client(None, stop_reason=stop))
++
++
++def test_no_fallback_call_when_rule_parses():
++    client = _client(json.dumps(CANONICAL))
++    rule, used_llm = _run(client, raw=json.dumps(CANONICAL))
++    assert used_llm is False
++    client.messages.create.assert_not_called()
+-- 
+2.56.1
+

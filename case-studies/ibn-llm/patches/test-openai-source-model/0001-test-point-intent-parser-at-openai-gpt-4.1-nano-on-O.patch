@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: otc-kit migration <noreply@example.invalid>
+Date: Wed, 23 Dec 2026 21:44:27 +0000
+Subject: [PATCH] test: point intent parser at openai/gpt-4.1-nano on
+ OpenRouter (vendor-case baseline branch)
+
+---
+ src/parser/intent_parser.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/parser/intent_parser.py b/src/parser/intent_parser.py
+index e9f1ab5..4ac50f7 100644
+--- a/src/parser/intent_parser.py
++++ b/src/parser/intent_parser.py
+@@ -9,7 +9,10 @@ from dotenv import load_dotenv
+ 
+ load_dotenv()
+ 
+-OPENROUTER_MODEL = "anthropic/claude-haiku-4.5"
++# TEST BRANCH ONLY (openai-to-claude-kit vendor case): the intent parser is pointed at an
++# inexpensive OpenAI model on OpenRouter to record an OpenAI-source baseline. This is not how
++# ibn-llm was built; master uses "anthropic/claude-haiku-4.5".
++OPENROUTER_MODEL = "openai/gpt-4.1-nano"
+ 
+ SYSTEM_PROMPT = """\
+ You are an SDN flow rule compiler. Given a plain English network intent and a target \
+-- 
+2.56.1
+
