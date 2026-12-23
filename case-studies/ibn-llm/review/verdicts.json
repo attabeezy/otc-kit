@@ -1,0 +1,387 @@
+{
+  "reviewer": "builder agent (Claude Opus 5.5), not a human",
+  "reviewed_on": "2026-12-23",
+  "sweep_id": "ibn-sweep-20261223",
+  "sample": "30 headline items, random.Random(20261223).sample, rep 0",
+  "verdict_values": {
+    "equivalent": "same flow rule; differences only in fields the intent does not fix or in formatting",
+    "candidate_better": "the candidate's rule is closer to the intent",
+    "baseline_better": "the baseline's rule is closer to the intent",
+    "both_wrong": "neither rule expresses the intent"
+  },
+  "grader_values": {
+    "grader_consistent": "ibn-llm's evaluator verdicts agree with the review",
+    "grader_false_negative": "the evaluator marks a rule wrong that the review finds right",
+    "grader_false_positive": "the evaluator marks a rule right that the review finds wrong",
+    "uncertain": "not resolved without running the controller"
+  },
+  "method": "Each disagreement compared field by field (flattened diff) against the intent and the gold rule; action order checked where the diff showed only priority; rep 1 and 2 correctness checked to flag sampling variation. Controller syntax claims (Floodlight enqueue, ODL queue-id, OpenFlow eth_type prerequisite) come from the reviewer's knowledge of these APIs and were not checked against a running controller.",
+  "pairs": [
+    {
+      "baseline": "N1_old_route_haiku45",
+      "candidate": "N2_new_code_haiku45",
+      "items": [
+        {
+          "item_id": "floodlight-009",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only ipv4_dst written as 10.0.0.3/32 vs 10.0.0.3; same match."
+        },
+        {
+          "item_id": "odl-001",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs (100 vs 105). Both marked wrong because the gold uses tcp-source-port 80 for 'port 80 destined for'; the models' tcp-destination-port reads the intent better. Gold questionable."
+        },
+        {
+          "item_id": "onos-046",
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "Both encode the queue as an L2 modification (L2MODIFICATION vs L2_MODIFICATION), neither a valid ONOS QUEUE instruction. No material difference."
+        },
+        {
+          "item_id": "onos-048",
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "Both use invalid queue encodings (L2_MODIFICATION/QUEUE vs SET_QUEUE). No material difference."
+        },
+        {
+          "item_id": "ryu-012",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs (100 vs 200); priority is not stated in the intent and the evaluator ignores it."
+        },
+        {
+          "item_id": "ryu-049",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "N1 matched udp_src 5060, N2 udp_dst 5060 as in the gold. Same model and prompt: N2 itself is right in reps 0 and 2 and wrong in rep 1, so this is sampling variation, not the code change."
+        }
+      ]
+    },
+    {
+      "baseline": "N2_new_code_haiku45",
+      "candidate": "N3_new_code_haiku55",
+      "items": [
+        {
+          "item_id": "floodlight-009",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only the /32 suffix on ipv4_dst."
+        },
+        {
+          "item_id": "floodlight-022",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "N3 uses 'enqueue=2:0' (port:queue), the Floodlight static flow pusher's OpenFlow 1.0 enqueue action; N2 and the gold use 'set_queue=0,output=2'. Same behaviour; the evaluator does not know the enqueue form."
+        },
+        {
+          "item_id": "floodlight-029",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Same enqueue-form difference as floodlight-022."
+        },
+        {
+          "item_id": "floodlight-030",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Same enqueue-form difference as floodlight-022."
+        },
+        {
+          "item_id": "floodlight-036",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Same enqueue-form difference as floodlight-022."
+        },
+        {
+          "item_id": "odl-004",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "N2 uses a clear-actions instruction with no apply-actions; N3 an explicit drop-action as in the gold. N2 is itself unstable on this item (right only in rep 1)."
+        },
+        {
+          "item_id": "odl-029",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "N2 writes set-queue-action.queue; the ODL model field is queue-id, which N3 uses."
+        },
+        {
+          "item_id": "odl-033",
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "N3 omitted 'instructions' for the block rule and failed ibn-llm's schema check (parse error, no output). An empty instruction set does drop in OpenFlow, but the parser requires the field. N2 parsed but used clear-actions, also marked wrong."
+        },
+        {
+          "item_id": "odl-046",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "Same queue vs queue-id difference as odl-029."
+        },
+        {
+          "item_id": "onos-039",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Only priority differs (100 vs 105). N2 is right by raw exact match; the semantic path returns SCHEMA_ERROR for IPV6_DST criteria in both, so N3 is marked wrong for a priority the evaluator otherwise ignores. Evaluator limitation on IPv6."
+        },
+        {
+          "item_id": "onos-046",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "N2 uses an invalid L2_MODIFICATION/QUEUE; N3 a QUEUE instruction with queueId as in the gold."
+        },
+        {
+          "item_id": "onos-047",
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "VLAN: N2 VLAN_PUSH, N3 VLAN_ID as in the gold, but N3 writes vlanId as a string and both put IN_PORT port as a string. N3 is closer; both marked wrong."
+        },
+        {
+          "item_id": "onos-048",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "N2 uses SET_QUEUE (not an ONOS instruction type) after OUTPUT; N3 QUEUE before OUTPUT as in the gold."
+        },
+        {
+          "item_id": "ryu-010",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs (50 vs 10)."
+        },
+        {
+          "item_id": "ryu-036",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs (100 vs 200)."
+        },
+        {
+          "item_id": "ryu-038",
+          "verdict": "candidate_better",
+          "grader": "grader_false_positive",
+          "note": "N2 matches ipv4_src without eth_type 0x0800, which OpenFlow requires as a prerequisite (a switch would reject the flow); N3 includes it. The evaluator marks both correct."
+        }
+      ]
+    },
+    {
+      "baseline": "V1_openai_source",
+      "candidate": "N3_new_code_haiku55",
+      "items": [
+        {
+          "item_id": "floodlight-011",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "floodlight-013",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 adds eth_type 0x0800 and ipv4_dst 0.0.0.0/0, narrowing 'default traffic' to IPv4 only; N3 matches all traffic as in the gold."
+        },
+        {
+          "item_id": "floodlight-022",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "N3 uses the enqueue form (see N2 vs N3). V1 is right here in rep 0 only."
+        },
+        {
+          "item_id": "floodlight-029",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Enqueue form, as above."
+        },
+        {
+          "item_id": "floodlight-030",
+          "verdict": "equivalent",
+          "grader": "grader_false_negative",
+          "note": "Enqueue form, as above."
+        },
+        {
+          "item_id": "floodlight-036",
+          "verdict": "candidate_better",
+          "grader": "grader_false_negative",
+          "note": "V1 adds in_port=3 (the output interface written as an input match), which is wrong. N3 uses the enqueue form and is otherwise right."
+        },
+        {
+          "item_id": "odl-004",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1's drop-action lacks the 'order' field that the ODL model requires; N3 matches the gold."
+        },
+        {
+          "item_id": "odl-029",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 uses queue-action (not an ODL action) and omits the ethernet-type match; N3 matches the gold structure."
+        },
+        {
+          "item_id": "odl-035",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only id and priority differ; both ignored by the evaluator."
+        },
+        {
+          "item_id": "odl-046",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 nests apply-actions inside apply-actions and matches udp-source-port instead of the destination; N3 matches the gold."
+        },
+        {
+          "item_id": "onos-039",
+          "verdict": "candidate_better",
+          "grader": "grader_false_negative",
+          "note": "V1 uses an 'ipv6' key (invalid) for IPV6_DST; N3 uses 'ip' as in the gold but is marked wrong for the IPv6 evaluator limitation described under N2 vs N3."
+        },
+        {
+          "item_id": "onos-046",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 uses SET_QUEUE (invalid in ONOS); N3 QUEUE as in the gold."
+        },
+        {
+          "item_id": "onos-047",
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "V1 uses SET_QUEUE and SET_VLAN (invalid); N3 is close to the gold (see N2 vs N3) but still marked wrong."
+        },
+        {
+          "item_id": "onos-048",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 places QUEUE after OUTPUT, so the queue would not apply to the forwarded packet; N3 orders them as the gold. The flattened diff shows only priority; the order is the real difference."
+        },
+        {
+          "item_id": "ryu-010",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "ryu-029",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 puts queue_id inside the OUTPUT action (invalid); N3 has a separate SET_QUEUE as in the gold. V1 right only in rep 2."
+        },
+        {
+          "item_id": "ryu-034",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "Same as ryu-029."
+        }
+      ]
+    },
+    {
+      "baseline": "V1_openai_source",
+      "candidate": "V3_sonnet55_native",
+      "items": [
+        {
+          "item_id": "floodlight-011",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "floodlight-013",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 narrows default traffic to IPv4, as in V1 vs N3."
+        },
+        {
+          "item_id": "floodlight-036",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 adds a wrong in_port=3; V3 matches the gold."
+        },
+        {
+          "item_id": "odl-004",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1's drop-action lacks 'order'; V3 matches the gold."
+        },
+        {
+          "item_id": "odl-029",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 uses queue-action and omits ethernet-type; V3 matches the gold."
+        },
+        {
+          "item_id": "odl-033",
+          "verdict": "candidate_better",
+          "grader": "grader_false_negative",
+          "note": "V1 omitted 'instructions' and failed the parser's schema (no output). V3 wrote two drop flows, one per direction; 'block communication between' supports both directions, and the gold has only one, so V3 is marked wrong."
+        },
+        {
+          "item_id": "odl-035",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only id and priority differ."
+        },
+        {
+          "item_id": "odl-046",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 nests apply-actions and matches the source port; V3 matches the gold."
+        },
+        {
+          "item_id": "onos-039",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 uses an invalid 'ipv6' key; V3 matches the gold exactly, including priority, and is right by raw exact match."
+        },
+        {
+          "item_id": "onos-046",
+          "verdict": "both_wrong",
+          "grader": "uncertain",
+          "note": "V1 uses SET_QUEUE (invalid). V3 uses QUEUE with an extra port field and queueId 0. ONOS queue instructions can carry a port, so V3 may be valid; the evaluator marks it wrong. Not resolved without an ONOS instance."
+        },
+        {
+          "item_id": "onos-047",
+          "verdict": "both_wrong",
+          "grader": "grader_consistent",
+          "note": "V1 uses invalid SET_QUEUE and SET_VLAN; V3 is close to the gold but still marked wrong."
+        },
+        {
+          "item_id": "onos-048",
+          "verdict": "both_wrong",
+          "grader": "uncertain",
+          "note": "V1 orders QUEUE after OUTPUT (wrong). V3 adds a port field to QUEUE and is marked wrong; V3 is right only in rep 2 on this item."
+        },
+        {
+          "item_id": "ryu-004",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "ryu-010",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "ryu-029",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "V1 puts queue_id inside OUTPUT; V3 has SET_QUEUE as in the gold."
+        },
+        {
+          "item_id": "ryu-034",
+          "verdict": "candidate_better",
+          "grader": "grader_consistent",
+          "note": "Same as ryu-029."
+        },
+        {
+          "item_id": "ryu-042",
+          "verdict": "equivalent",
+          "grader": "grader_consistent",
+          "note": "Only priority differs."
+        },
+        {
+          "item_id": "ryu-049",
+          "verdict": "baseline_better",
+          "grader": "grader_consistent",
+          "note": "V3 matched udp_src 5060 instead of udp_dst; V1 is right. V3 is right only in rep 2 on this item."
+        }
+      ]
+    }
+  ]
+}
