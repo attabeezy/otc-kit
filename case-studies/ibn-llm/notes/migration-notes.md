@@ -3,7 +3,8 @@ Status of the stops, compared with the hand migration on branch `o2c/native-anth
 
 - `src/conflict/legacy/parse_rule.py:284` (`_parse_via_llm`). The stop fired because no test
   mentions the function. The branch adds `tests/test_legacy_llm_fallback.py` (4 tests, mocked
-  client) before changing the call. With that test in place, the stop condition no longer holds.
+  client) in the same commit that changes the call. With that test in place, the stop condition
+  no longer holds.
 - `src/verify_llm_access.py:12` (module-level probe script). The stop fired: no test covers it.
   The branch changes it anyway (commit 3 of 3) without adding a test. The stop rule stays as
   written, with no exemption for probe scripts. This change is awaiting the repository owner's review, and is
