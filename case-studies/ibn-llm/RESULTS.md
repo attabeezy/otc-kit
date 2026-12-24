@@ -21,8 +21,8 @@ Same model (Haiku 4.5), same prompt, same `max_tokens`:
 | Native API (N2) | 549 of 606 |
 | OpenRouter with `response_format={"type": "json_object"}` (N1) | 0 of 606 |
 
-ibn-llm strips fences before parsing, so parse success stayed at 100% and correctness did not
-move. Code that called `json.loads` on the raw text would have failed on about 91% of calls after
+ibn-llm strips fences before parsing, so parse success stayed at 202 of 202 per rep for both arms,
+and correctness showed no detectable change. Code that called `json.loads` on the raw text would have failed on about 91% of calls after
 the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano returned no fenced replies. The Skill now
 says to keep fence stripping (mapping rows 11 and 29).
 
@@ -38,9 +38,15 @@ says to keep fence stripping (mapping rows 11 and 29).
 
 What the table shows:
 
-- **Code change (N1 to N2).** Within rep-to-rep noise: 109 items are right in all 3 reps for both
-  arms. The migration did not change task behaviour.
-- **Model change (N2 to N3).** 15 to 19 more items right per rep.
+- **Code change (N1 to N2).** No detectable change in correctness on these 178 items: 6 items
+  differ in how many reps are right, with 1 majority flip each way (ryu-049 up, ryu-022 down).
+  108 items are right in all 3 reps in both arms. The output shape did change (fences, above).
+  Only `translate_intent` was exercised live; `_parse_via_llm` has mocked tests and
+  `verify_llm_access.py` has none.
+- **Model change plus the settings it requires (N2 to N3).** 15 to 19 more items right per rep.
+  N3 also moves `max_tokens` from 512 to 4096 and sets `effort` low. Haiku 4.5 rejects `effort`,
+  and 512 would truncate Haiku 5.5 (its largest reply was 822 output tokens), so the settings
+  cannot be held fixed.
 - **Vendor case.** gpt-4.1-nano is right on 49.1% of items, Haiku 5.5 on 72.5%, Sonnet 5.5 on 78.5%.
 - **Truncation, refusals, call errors.** None, in any arm or rep.
 
@@ -48,7 +54,7 @@ The 24 excluded items (gold fails the parser's own schema, or the intent leaks i
 are reported separately in `results/ibn-llm/sweep.md`, for example N1 20 / 19 / 20 of 24. V3 did
 not run them.
 
-## Hand review of disagreements (30-item sample)
+## Agent review of disagreements (30-item sample)
 
 - Sample: 30 headline items, chosen with `random.Random(20261223)`, rep 0. Every disagreement in
   the sample was reviewed, for four pairs.
@@ -88,9 +94,9 @@ Review findings:
 | Metric | N1_old_route_haiku45 r0 | N1_old_route_haiku45 r1 | N1_old_route_haiku45 r2 | N2_new_code_haiku45 r0 | N2_new_code_haiku45 r1 | N2_new_code_haiku45 r2 | N3_new_code_haiku55 r0 | N3_new_code_haiku55 r1 | N3_new_code_haiku55 r2 | V1_openai_source r0 | V1_openai_source r1 | V1_openai_source r2 | V3_sonnet55_native r0 | V3_sonnet55_native r1 | V3_sonnet55_native r2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Items | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 202 | 178 | 178 | 178 |
-| Parse success | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 178 of 178 (100%) | 177 of 178 (99%) | 177 of 178 (99%) |
-| Schema valid | 201 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 201 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 199 of 202 (99%) | 198 of 202 (98%) | 199 of 202 (99%) | 198 of 202 (98%) | 201 of 202 (100%) | 200 of 202 (99%) | 178 of 178 (100%) | 177 of 178 (99%) | 177 of 178 (99%) |
-| Correct vs labels | 132 of 202 (65%) | 130 of 202 (64%) | 130 of 202 (64%) | 130 of 202 (64%) | 132 of 202 (65%) | 130 of 202 (64%) | 151 of 202 (75%) | 148 of 202 (73%) | 150 of 202 (74%) | 106 of 202 (52%) | 106 of 202 (52%) | 107 of 202 (53%) | 140 of 178 (79%) | 138 of 178 (78%) | 141 of 178 (79%) |
+| Parse success | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 202 of 202 (100%) | 178 of 178 (100%) | 177 of 178 (99.4%) | 177 of 178 (99.4%) |
+| Schema valid | 201 of 202 (99.5%) | 202 of 202 (100%) | 202 of 202 (100%) | 201 of 202 (99.5%) | 202 of 202 (100%) | 202 of 202 (100%) | 199 of 202 (98.5%) | 198 of 202 (98.0%) | 199 of 202 (98.5%) | 198 of 202 (98.0%) | 201 of 202 (99.5%) | 200 of 202 (99.0%) | 178 of 178 (100%) | 177 of 178 (99.4%) | 177 of 178 (99.4%) |
+| Correct vs labels | 132 of 202 (65.3%) | 130 of 202 (64.4%) | 130 of 202 (64.4%) | 130 of 202 (64.4%) | 132 of 202 (65.3%) | 130 of 202 (64.4%) | 151 of 202 (74.8%) | 148 of 202 (73.3%) | 150 of 202 (74.3%) | 106 of 202 (52.5%) | 106 of 202 (52.5%) | 107 of 202 (53.0%) | 140 of 178 (78.7%) | 138 of 178 (77.5%) | 141 of 178 (79.2%) |
 | Truncated (max_tokens) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Refusals | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Call errors | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |

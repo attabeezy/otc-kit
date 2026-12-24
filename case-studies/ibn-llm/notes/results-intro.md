@@ -19,8 +19,8 @@ Same model (Haiku 4.5), same prompt, same `max_tokens`:
 | Native API (N2) | 549 of 606 |
 | OpenRouter with `response_format={"type": "json_object"}` (N1) | 0 of 606 |
 
-ibn-llm strips fences before parsing, so parse success stayed at 100% and correctness did not
-move. Code that called `json.loads` on the raw text would have failed on about 91% of calls after
+ibn-llm strips fences before parsing, so parse success stayed at 202 of 202 per rep for both arms,
+and correctness showed no detectable change. Code that called `json.loads` on the raw text would have failed on about 91% of calls after
 the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano returned no fenced replies. The Skill now
 says to keep fence stripping (mapping rows 11 and 29).
 
@@ -36,9 +36,15 @@ says to keep fence stripping (mapping rows 11 and 29).
 
 What the table shows:
 
-- **Code change (N1 to N2).** Within rep-to-rep noise: 109 items are right in all 3 reps for both
-  arms. The migration did not change task behaviour.
-- **Model change (N2 to N3).** 15 to 19 more items right per rep.
+- **Code change (N1 to N2).** No detectable change in correctness on these 178 items: 6 items
+  differ in how many reps are right, with 1 majority flip each way (ryu-049 up, ryu-022 down).
+  108 items are right in all 3 reps in both arms. The output shape did change (fences, above).
+  Only `translate_intent` was exercised live; `_parse_via_llm` has mocked tests and
+  `verify_llm_access.py` has none.
+- **Model change plus the settings it requires (N2 to N3).** 15 to 19 more items right per rep.
+  N3 also moves `max_tokens` from 512 to 4096 and sets `effort` low. Haiku 4.5 rejects `effort`,
+  and 512 would truncate Haiku 5.5 (its largest reply was 822 output tokens), so the settings
+  cannot be held fixed.
 - **Vendor case.** gpt-4.1-nano is right on 49.1% of items, Haiku 5.5 on 72.5%, Sonnet 5.5 on 78.5%.
 - **Truncation, refusals, call errors.** None, in any arm or rep.
 
@@ -46,7 +52,7 @@ The 24 excluded items (gold fails the parser's own schema, or the intent leaks i
 are reported separately in `results/ibn-llm/sweep.md`, for example N1 20 / 19 / 20 of 24. V3 did
 not run them.
 
-## Hand review of disagreements (30-item sample)
+## Agent review of disagreements (30-item sample)
 
 - Sample: 30 headline items, chosen with `random.Random(20261223)`, rep 0. Every disagreement in
   the sample was reviewed, for four pairs.

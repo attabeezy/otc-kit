@@ -87,7 +87,7 @@ That leaves 178 headline items.
 | --- | --- | --- | --- | --- |
 | N1 | old | OpenRouter | Haiku 4.5 | baseline |
 | N2 | migrated | native | Haiku 4.5 | the code change (N2 vs N1) |
-| N3 = V2 | migrated | native | Haiku 5.5 | the model change (N3 vs N2) |
+| N3 = V2 | migrated | native | Haiku 5.5, `max_tokens` 4096, effort low | the model change plus the settings it requires (N3 vs N2) |
 | V1 | old, test branch | OpenRouter | gpt-4.1-nano | vendor baseline |
 | V3 | migrated | native | Sonnet 5.5 | larger target model |
 
@@ -118,20 +118,29 @@ Correctness on the 178 headline items, mean of 3 reps (`case-studies/ibn-llm/RES
 
 There were no truncations, refusals or call errors.
 
-- **The code change did not change behaviour.** N1 and N2 each have 109 items right in all 3 reps.
-  In the review sample, none of the 6 differences between them came from the migration.
+- **No detectable change in correctness from the code change.** On the 178 items, 6 differ in
+  how many reps are right, with 1 majority flip each way (ryu-049 up, ryu-022 down). 108 items
+  are right in all 3 reps in both arms. In the review sample, none of the 6 output differences
+  between them came from the migration. Only `translate_intent` was exercised live;
+  `_parse_via_llm` has mocked tests and `verify_llm_access.py` has none.
 - **The route changed the output shape.** On the native API, Haiku 4.5 wrapped 549 of 606 JSON
   replies in markdown fences; through OpenRouter with `json_object`, it wrapped 0 of 606.
   - ibn-llm parsed them only because it already strips fences.
   - A reviewer could have deleted that stripping as dead code during the migration, and about 91%
     of calls would then have failed.
   - This is the strongest result. The Skill now says to keep the stripping (mapping rows 11 and 29).
-- **The model change helped.** Haiku 5.5 got 15 to 19 more items right per rep than Haiku 4.5.
+- **The model change, with the settings it requires, helped.** Haiku 5.5 got 15 to 19 more items
+  right per rep than Haiku 4.5. N3 is not a pure model swap:
+  - It also raises `max_tokens` from 512 to 4096 and sets `effort` low.
+  - Haiku 4.5 rejects `effort`, and 512 would truncate Haiku 5.5 (its largest reply was 822 output
+    tokens).
+  - So the settings cannot be held fixed between N2 and N3.
 - **gpt-4.1-nano was well below every Claude arm.**
 
 ## 7. The disagreement review
 
-The spec asks for every disagreement in a 30-item sample to be reviewed by hand.
+The spec asks for every disagreement in a 30-item sample to be reviewed by hand. Here the builder
+agent did it, which is labelled everywhere as agent review, not human review.
 
 - The sample was drawn with `random.Random(20261223)` from the headline items.
 - The builder agent (Claude) reviewed 57 disagreements across four arm pairs, not a human. That is
@@ -144,7 +153,7 @@ The spec asks for every disagreement in a 30-item sample to be reviewed by hand.
 ## 8. A failure found and fixed (two, in fact)
 
 **The rules produced wrong code that was still valid Python.** When the rules were first run over
-the 30 scanner fixtures, two edits were wrong, and a syntax check would not have caught either:
+the first 30 scanner fixtures, two edits were wrong, and a syntax check would not have caught either:
 
 - **f12:** a module-level call `openai.chat.completions.create(...)` became
   `openai.messages.create(...)`. That is a call on the `openai` module, which has no such
@@ -191,23 +200,26 @@ Smaller fixes:
   In exchange, the rules handle only simple cases.
 - **Prompt plus validation instead of structured outputs.** ibn-llm's rules contain open `match`
   objects, which a closed schema (`additionalProperties: false`) cannot express.
-- **Stopping instead of guessing.** The no-test stop fired on the probe script. It stays as
-  written: that branch change is waiting for review, not approved.
+- **Stopping instead of guessing.** The stop fired on src/verify_llm_access.py (no test covers
+  it). The repository owner reviewed and approved the change on 2026-12-24. The rule itself is
+  unchanged: this is the stop-and-ask path working as designed.
 - **The subject's own evaluator.** It is the project's definition of correct, and using it avoids
   inventing one. Its limits are reported instead of patched.
 
 ## 10. Questions to expect
 
 - *Why is N2 needed if you only care about Haiku 5.5?* Without it, a change in the score after the
-  migration mixes the code change with the model change. N2 shows the code change alone did
-  nothing (62.4% vs 62.7%).
-- *Is the migration correct?* By the arms, yes: same correctness, no truncations or refusals. One
-  difference showed up, the output shape (fences), and the code already handled it.
+  migration mixes the code change with the model change. N2 shows no detectable change in
+  correctness from the code change alone (62.4% vs 62.7%).
+- *Is the migration correct?* For `translate_intent`, the arms found no detectable change in
+  correctness and no truncations or refusals. One difference did show up, the output shape
+  (fences), and the code already handled it. The other two call sites were not run live.
 - *Why not just use the claude-api skill?* Its `migrate` moves code between Claude models, and does
   not activate on code that imports other AI SDKs. This kit does the provider move and hands later
   model upgrades to `migrate`.
-- *How much do you trust the scanner?* 28 of 28 on fixtures written by the same author, which is an
-  upper bound. 3 of 3 on each of two real repositories, checked against text search. Both
+- *How much do you trust the scanner?* On the 30 fixtures I wrote, 28 of 28 call sites, which is
+  an upper bound. An independent reviewer's 4 probes found 4 misses (raw-response chains, aliased
+  namespaces, the Responses API). They are fixed, and the score is now 32 of 32 on 34 fixtures. 3 of 3 on each of two real repositories, checked against text search. Both
   repositories are small.
 - *What would you do next?* Run the unaided Claude Code baseline (`docs/UNAIDED_BASELINE_PLAN.md`)
   to measure what the Skill adds over no help, and migrate a second, larger subject.

@@ -56,13 +56,13 @@ git ref of the clone; the runner imports that file at that ref, so no branch che
 | V3_sonnet55_native | vendor | o2c/native-anthropic | new | Anthropic | claude-sonnet-5-5 | Vendor change to Claude Sonnet |
 | N1_old_route_haiku45 | native | master | old | OpenRouter | anthropic/claude-haiku-4.5 | Baseline: old code, old route |
 | N2_new_code_haiku45 | native | o2c/native-anthropic | new | Anthropic | claude-haiku-4-5 | Code and route change only (N1 vs N2) |
-| N3_new_code_haiku55 | native | o2c/native-anthropic | new | Anthropic | claude-haiku-5-5 | Model change only (N2 vs N3) |
+| N3_new_code_haiku55 | native | o2c/native-anthropic | new | Anthropic | claude-haiku-5-5, max_tokens 4096, effort low | Model change plus the settings it requires (N2 vs N3) |
 
 V2 and N3 have the same configuration; they are run once and the records are used in both
 comparisons. Headline metric: correctness against labels (`inputs/PROVENANCE.md`). Also: parse
 success, schema validity, exact agreement with the baseline, truncation and refusal counts, latency,
 tokens and cost per item (`src/o2c/parity.py`). Plan: 3 repetitions per arm, every disagreement in a
-30-item sample reviewed by hand.
+30-item sample reviewed by the builder agent (not a human).
 
 Status: 5-item pilot (section 6) and full parity sweeps run on 2026-12-23; results in `RESULTS.md`. All code paths are
 also exercised offline with fake clients and replay (`tests/test_ibn_subject.py`).
@@ -112,7 +112,7 @@ deterministic rules) proposes for f425ea5. It agrees with the branch on every me
 client, method, model ID, system message, and text-block join. It stops on two call sites that no
 test covers. The branch resolved those by adding `tests/test_legacy_llm_fallback.py` for
 `_parse_via_llm`. For `verify_llm_access.py` the stop fired, and the branch changed it without a
-test; that change is awaiting the repository owner's review (MIGRATION.md, Notes).
+test. The repository owner reviewed and approved the change on 2026-12-24. (MIGRATION.md, Notes).
 The rules leave `response_format` to judgement, and the branch chose prompt plus
 `_validate_schema` (section 4). The branch also adds things the rules do not: per-model
 `max_tokens`/effort settings, a `model` argument, `stop_reason` checks for refusal and
@@ -143,8 +143,7 @@ Max tokens and thinking. Haiku 4.5 does not think unless asked, so the original 
 fits a flow rule (the longest gold answer is about 160 tokens by the character estimate). Haiku 5.5 and Sonnet 5.5 think by
 default, thinking counts toward `max_tokens`, and 512 can end a response after a thinking block with
 no text. Proposed settings, in the migrated code's `MODEL_SETTINGS`: `max_tokens=4096` and
-`output_config={"effort": "low"}` for both 5.5 models; no `thinking` parameter (DECISIONS.md: do not
-send `disabled`); Haiku 4.5 keeps 512 and gets no effort parameter (it rejects it). Confirm with the
+`output_config={"effort": "low"}` for both 5.5 models; no `thinking` parameter (never send `disabled`); Haiku 4.5 keeps 512 and gets no effort parameter (it rejects it). Confirm with the
 pilot: if truncations appear at 4096, raise the cap; if thinking stays short, the cap does not cost
 anything (billing is on tokens used).
 
@@ -204,7 +203,7 @@ Proposal for approval:
 - N1, V1, N2, N3 on all 202 items x 3 reps: OpenRouter $0.61 (bracket $0.83; caps $1.50 old route,
   $3 OpenAI), Anthropic $0.66 (bracket $0.94).
 - V3 Sonnet 5.5 on the 178 headline items x 3 reps: $1.28 (bracket $1.81), a single sweep under $2.
-  The full 202 x 3 would be $1.45 mean but up to $2.05, so it needs the lead's go-ahead under the
+  The full 202 x 3 would be $1.45 mean but up to $2.05, so it needs approval under the
   ask-above-$2 rule.
 - Anthropic total for the proposal $1.94 (bracket $2.75) of the $4 cap.
 
@@ -214,4 +213,27 @@ Sweep `ibn-sweep-20261223`. N1, N2, N3 and V1 ran on 202 items x 3 reps; V3 on t
 items x 3 reps. Spend: Anthropic $1.894 and OpenRouter $0.590, against the hard stops of $1.00
 (N2 + N3), $1.80 (V3) and $1.00 (OpenRouter); no stop fired. Headline results, the fence finding
 and the disagreement review are in `RESULTS.md`.
+
+## 8. Licences and reproduction
+
+- This kit is MIT-licensed (`LICENSE`).
+- The input set comes from NetIntent (MIT, `inputs/LICENSE-NetIntent`).
+- ibn-llm itself has no licence file at f425ea5. The patches in `patches/` and the records in
+  `results/ibn-llm/raw/` reproduce parts of its code and prompts. They are included with the
+  permission of its owner, who is also the author of this kit.
+
+To regenerate the sweep summary from a clean clone (no `runs/` directory, no keys, no network):
+
+    uv run python scripts/sweep_report.py ibn-sweep-20261223
+
+This reads `results/ibn-llm/raw/ibn-sweep-20261223-<arm>.jsonl` and rewrites
+`results/ibn-llm/sweep.md`, `results/ibn-llm/2026-12-23-sweep.json` and `review/review-sheet.md`.
+The only expected difference is the kit commit recorded in them. RESULTS.md is rebuilt from the
+same records with:
+
+    uv run o2c results results/ibn-llm/raw --strip-prefix ibn-sweep-20261223- --subject ibn-llm \
+        --pair N1_old_route_haiku45:N2_new_code_haiku45 --pair N2_new_code_haiku45:N3_new_code_haiku55 \
+        --pair V1_openai_source:N3_new_code_haiku55 --pair V1_openai_source:V3_sonnet55_native \
+        --title "ibn-llm results: parity sweep" \
+        --intro-file case-studies/ibn-llm/notes/results-intro.md --out case-studies/ibn-llm/RESULTS.md
 

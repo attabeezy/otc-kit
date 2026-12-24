@@ -17,15 +17,15 @@ The subject is ibn-llm, an intent-to-flow-rule parser. Two points matter for rea
 
 | Study | Models | Runs | Result | Source |
 | --- | --- | --- | --- | --- |
-| Code change. N1: old code, OpenRouter. N2: migrated code, native API, same model | N1 `anthropic/claude-haiku-4.5` (OpenRouter), N2 `claude-haiku-4-5` | 178 headline items x 3 reps each (202 items run) | Correct: N1 62.4%, N2 62.7% (mean of reps); 109 items right in all 3 reps for both. No truncation, refusals or call errors | `case-studies/ibn-llm/RESULTS.md` |
+| Code change. N1: old code, OpenRouter. N2: migrated code, native API, same model | N1 `anthropic/claude-haiku-4.5` (OpenRouter), N2 `claude-haiku-4-5` | 178 headline items x 3 reps each (202 items run) | Correct: N1 62.4%, N2 62.7% (mean of reps): no detectable change. 6 items differ in reps right, 1 majority flip each way; 108 items right in all 3 reps in both arms. No truncation, refusals or call errors. Only `translate_intent` ran live | `case-studies/ibn-llm/RESULTS.md` |
 | Output shape after the route change (same model) | as above | 606 calls per arm | JSON replies wrapped in markdown fences: N1 0 of 606, N2 549 of 606. ibn-llm parsed them only because it already strips fences | `results/ibn-llm/sweep.md` |
-| Model change. N3: migrated code, newer model | `claude-haiku-5-5` | 178 x 3 | Correct 72.5% (130, 128 and 129 of 178) | `case-studies/ibn-llm/RESULTS.md` |
-| OpenAI case. V1: test branch, OpenRouter. V2 = N3. V3: migrated code, native API | V1 `openai/gpt-4.1-nano`, V2 `claude-haiku-5-5`, V3 `claude-sonnet-5-5` | 178 x 3 | Correct: V1 49.1%, V2 72.5%, V3 78.5% | `case-studies/ibn-llm/RESULTS.md` |
+| Model change plus the settings it requires. N3: migrated code, newer model, `max_tokens` 512 to 4096, effort low | `claude-haiku-5-5`, effort low | 178 x 3 | Correct 72.5% (130, 128 and 129 of 178) | `case-studies/ibn-llm/RESULTS.md` |
+| OpenAI case. V1: test branch, OpenRouter. V2 = N3. V3: migrated code, native API | V1 `openai/gpt-4.1-nano`, V2 `claude-haiku-5-5` (effort low), V3 `claude-sonnet-5-5` (effort low) | 178 x 3 | Correct: V1 49.1%, V2 72.5%, V3 78.5% | `case-studies/ibn-llm/RESULTS.md` |
 | Disagreement review: 30-item sample, 4 arm pairs, by the builder agent (not a human) | as above | rep 0 | N1 vs N2: 6 differ, none caused by the migration. Evaluator wrong on 0 to 2 items per pair, 2 more uncertain | `case-studies/ibn-llm/review/verdicts.json` |
-| Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them. The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
+| Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them (one change later approved by the repository owner). The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
 | Scanner on ibn-llm `f425ea5`, checked against a text search | none (offline) | 1 | 3 of 3 call sites, 0 false positives. The spec named 2; the third is `src/verify_llm_access.py` | `results/scanner/ibn-llm-scan.md` |
 | Scanner on agentdataset `639999e` (scan only, not migrated) | none (offline) | 1 | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
-| Scanner on 30 hand-written fixtures (same author as the scanner) | none (offline) | 1 | 28 of 28 call sites, 0 false positives; 24 of 24 clients; 35 of 35 response fields | `results/scanner/fixture-accuracy.md` |
+| Scanner on 34 hand-written fixtures (30 by the scanner's author, 4 from an independent reviewer) | none (offline) | 1 | 32 of 32 call sites, 0 false positives; 28 of 28 clients; 39 of 39 response fields. Before the fix for the reviewer's 4: 28 of 32 | `results/scanner/fixture-accuracy.md` |
 
 Sources: `results/ibn-llm/2026-12-23-sweep.json`, produced by `scripts/sweep_report.py` from
 records written by `scripts/run_ibn_arm.py`, and the scanner JSON in `results/scanner/`, produced
@@ -71,7 +71,8 @@ The script checks the ledger caps before the first call, stops at `--stop-usd`, 
   no network.
 - **parity.py and report.py.** Compute the metrics per arm and write the reports.
 - **ledger.py.** Enforces per-provider spending caps.
-- **The arms.** N2 isolates the code change from N1, and N3 isolates the model change from N2.
+- **The arms.** N2 isolates the code change from N1. N3 changes the model plus the settings it
+  requires (`max_tokens`, effort), compared with N2.
 - **The Skill** (`skills/openai-to-claude/`) holds the workflow, a 31-row mapping in which every
   row is cited to the claude-api skill, and the stop-and-ask conditions.
 
@@ -88,7 +89,8 @@ How this differs from Anthropic's tools:
 - **One real subject.** It has 3 call sites. The Claude-side route change is measured on 202
   labelled items; the OpenAI case is a test branch, not a production vendor switch. agentdataset is
   only scanned, not migrated. Python only, chat completions only (no embeddings, images, audio or
-  assistants). LiteLLM calls are scanned and marked `assist`, never rewritten.
+  assistants). The OpenAI Responses API (`client.responses.create`) is detected and reported as a
+  stop, never migrated. LiteLLM calls are scanned and marked `assist`, never rewritten.
 - **Evaluator limits.** Correctness comes from ibn-llm's evaluator, which has limits:
   - It marks semantically equal ONOS IPv6 rules wrong unless they match exactly.
   - It accepted one rule that lacks the `eth_type` prerequisite OpenFlow requires.
@@ -99,14 +101,21 @@ How this differs from Anthropic's tools:
 - **Agent review, not human.** The disagreement review was done by the builder agent, not a
   person. Floodlight syntax was checked against source code; the ODL and OpenFlow claims rest on
   the reviewer's knowledge. No controller or switch was run.
-- **Scanner score is an upper bound.** The scanner fixtures were written by the scanner's author.
+- **Scanner score is an upper bound.** 30 of the 34 scanner fixtures were written by the scanner's
+  author; the reviewer's 4 found misses that were then fixed.
   The scanner does not follow a response into another function (it flags `response_escapes`),
   resolve clients returned by factories, scan notebooks, or find environment checks for the old
   key.
 - **Rules are conservative.** They do not add `stop_reason` handling or decide `response_format`.
-  On ibn-llm they stop on two call sites that have no test. One of them,
-  `src/verify_llm_access.py`, was changed on the migration branch anyway; that change is waiting
-  for review.
+  A client that other files import is never converted alone.
+  - `o2c plan --apply` writes a file only when it has no stop item, every client in it converts,
+    and no assist item is open. A written file is complete for the rules' scope, but still needs
+    tests and review.
+  - `--allow-partial` also writes files with open assist items. Those files will not run until the
+    assist items are done.
+  - On ibn-llm the rules stopped on two call sites that had no test. The stop fired on
+    src/verify_llm_access.py (no test covers it). The repository owner reviewed and approved the
+    change on 2026-12-24.
 - **No unaided baseline yet.** The Skill has not been compared with Claude Code working unaided
   (plan: `docs/UNAIDED_BASELINE_PLAN.md`, not run).
 - **Small sample for variation.** One sweep, with 3 reps per arm.

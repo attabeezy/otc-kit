@@ -38,7 +38,7 @@
           {
             "kind": "stop",
             "target": "tests",
-            "change": "no test mentions this function; add one before changing the call",
+            "change": "no test imports this module and uses this function; add one before changing the call",
             "row": null,
             "line": 12
           }
@@ -96,7 +96,7 @@
           {
             "kind": "auto",
             "target": "messages",
-            "change": "move the system message to system=",
+            "change": "move the system message (system) to system=, joined with blank lines",
             "row": 4,
             "line": 284
           },
@@ -110,7 +110,7 @@
           {
             "kind": "stop",
             "target": "tests",
-            "change": "no test mentions this function; add one before changing the call",
+            "change": "no test imports this module and uses this function; add one before changing the call",
             "row": null,
             "line": 284
           }
@@ -150,9 +150,7 @@
         "status": "needs_assist",
         "risk": "medium",
         "tests": [
-          "tests/test_operational_validation.py",
-          "tests/test_parser.py",
-          "tests/test_translation_semantics.py"
+          "tests/test_parser.py"
         ],
         "actions": [
           {
@@ -179,7 +177,7 @@
           {
             "kind": "auto",
             "target": "messages",
-            "change": "move the system message to system=",
+            "change": "move the system message (system) to system=, joined with blank lines",
             "row": 4,
             "line": 336
           },

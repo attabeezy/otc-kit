@@ -149,7 +149,10 @@ def _cmd_results(args: argparse.Namespace) -> int:
     from o2c.report import render_results
 
     run_dir = Path(args.run_dir)
-    records = {p.stem: load_records(p) for p in sorted(run_dir.glob("*.jsonl"))}
+    pre = args.strip_prefix or ""
+    records = {
+        p.stem.removeprefix(pre): load_records(p) for p in sorted(run_dir.glob(f"{pre}*.jsonl"))
+    }
     pairs = [tuple(p.split(":", 1)) for p in args.pair]
     classify = None
     if args.subject == "ibn-llm":
@@ -199,6 +202,9 @@ def main(argv: list[str] | None = None) -> int:
     p_res.add_argument("--intro", default="")
     p_res.add_argument("--intro-file", default=None, help="Markdown file used as the intro")
     p_res.add_argument("--subject", choices=["ibn-llm"], default=None)
+    p_res.add_argument(
+        "--strip-prefix", default=None, help="Read only <prefix>*.jsonl and drop the prefix"
+    )
     p_res.add_argument("--out", help="Write RESULTS.md here")
     args = parser.parse_args(argv)
     if args.command == "plan":

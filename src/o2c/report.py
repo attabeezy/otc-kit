@@ -54,12 +54,13 @@ def render_migration(
         "",
         "Kinds: `auto` is a mechanical edit the rules can apply; `assist` needs judgement (Claude "
         "with the Skill, or a person); `stop` is a stop-and-ask condition from the spec. Auto "
-        "edits are applied to a file only when it has no `stop` item and every client in it "
-        "converts.",
+        "edits are applied to a file only when it has no `stop` item, every client in it "
+        "converts (a client imported by other files does not), and no `assist` item is open "
+        "(unless `--allow-partial`).",
         "",
         "## Call sites",
         "",
-        "| # | Location | Function | Model | Risk | Tests that mention the function |",
+        "| # | Location | Function | Model | Risk | Tests that import the module and use it |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     n = 0

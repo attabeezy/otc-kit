@@ -2,7 +2,7 @@
   "study": "ibn-llm-sweep",
   "script": "scripts/sweep_report.py",
   "runner": "scripts/run_ibn_arm.py",
-  "git_commit": "cc2b857",
+  "git_commit": "849f5ce",
   "date": "2026-12-23",
   "sweep_id": "ibn-sweep-20261223",
   "models": [
