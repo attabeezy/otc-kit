@@ -290,6 +290,18 @@ class _FilePlanner:
         sp = SitePlan(site.file, site.line, site.api, site.function, site.model, target)
         acts = sp.actions
         line = site.line
+        if site.api == "openai.responses.create":
+            acts.append(
+                Action(
+                    "stop",
+                    "call",
+                    "OpenAI Responses API (client.responses.create): detected, not supported by "
+                    "this kit; port by hand",
+                    None,
+                    line,
+                )
+            )
+            return sp
         if not site.api.startswith("openai.chat.completions"):
             acts.append(
                 Action("assist", "call", "LiteLLM call: keep LiteLLM or port by hand", 24, line)
@@ -421,7 +433,32 @@ class _FilePlanner:
                 1,
                 line,
             )
-        chat = func.value.value  # X.chat
+        comp = func.value
+        if isinstance(comp, ast.Attribute) and comp.attr in (
+            "with_raw_response",
+            "with_streaming_response",
+        ):
+            return Action(
+                "assist",
+                "call",
+                f"chain through .{comp.attr}: the raw response wraps a different body",
+                None,
+                line,
+            )
+        if not (
+            isinstance(comp, ast.Attribute)
+            and comp.attr == "completions"
+            and isinstance(comp.value, ast.Attribute)
+            and comp.value.attr == "chat"
+        ):
+            return Action(
+                "assist",
+                "call",
+                "chat or completions namespace bound to a local name; rename where it is bound",
+                1,
+                line,
+            )
+        chat = comp.value  # X.chat
         recv = chat.value
         if isinstance(recv, ast.Attribute) and recv.attr in (
             "beta",

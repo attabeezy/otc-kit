@@ -126,6 +126,7 @@ class _ModuleScanner:
         self.clients: list[ClientSite] = []
         self.calls: list[CallSite] = []
         self.call_nodes: list[tuple[ast.Call, CallSite]] = []
+        self.ns_aliases: dict[str, dict[str, ast.AST]] = {"chat": {}, "completions": {}}
         self.client_nodes: list[tuple[ast.Call, ClientSite]] = []
         self.wrappers: list[Wrapper] = []
 
@@ -249,13 +250,27 @@ class _ModuleScanner:
 
     # ---- receivers -------------------------------------------------------
     def _chat_receiver(self, func: ast.AST) -> tuple[ast.AST, str] | None:
-        """For func = X.chat.completions.<create|parse>, return (X, method)."""
+        """For func = X.chat.completions.<create|parse>, return (X, method).
+
+        Also accepts .with_raw_response / .with_streaming_response before the method, and the
+        chat or completions namespace bound to a local name
+        (chat = X.chat; comp = X.chat.completions).
+        """
         if not (isinstance(func, ast.Attribute) and func.attr in CHAT_METHODS):
             return None
         comp = func.value
+        while isinstance(comp, ast.Attribute) and comp.attr in (
+            "with_raw_response",
+            "with_streaming_response",
+        ):
+            comp = comp.value
+        if isinstance(comp, ast.Name) and comp.id in self.ns_aliases.get("completions", {}):
+            return self.ns_aliases["completions"][comp.id], func.attr
         if not (isinstance(comp, ast.Attribute) and comp.attr == "completions"):
             return None
         chat = comp.value
+        if isinstance(chat, ast.Name) and chat.id in self.ns_aliases.get("chat", {}):
+            return self.ns_aliases["chat"][chat.id], func.attr
         if not (isinstance(chat, ast.Attribute) and chat.attr == "chat"):
             return None
         recv = chat.value
@@ -288,6 +303,26 @@ class _ModuleScanner:
         return "low"
 
     # ---- calls -----------------------------------------------------------
+    def _collect_namespace_aliases(self) -> None:
+        """chat = <client>.chat; comp = <client>.chat.completions or comp = chat.completions."""
+        self.ns_aliases = {"chat": {}, "completions": {}}
+        for node in ast.walk(self.tree):
+            if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+                continue
+            t, v = node.targets[0], node.value
+            if not (isinstance(t, ast.Name) and isinstance(v, ast.Attribute)):
+                continue
+            if v.attr == "chat":
+                if self._classify_receiver(v.value, node):
+                    self.ns_aliases["chat"][t.id] = v.value
+            elif v.attr == "completions":
+                inner = v.value
+                if isinstance(inner, ast.Attribute) and inner.attr == "chat":
+                    if self._classify_receiver(inner.value, node):
+                        self.ns_aliases["completions"][t.id] = inner.value
+                elif isinstance(inner, ast.Name) and inner.id in self.ns_aliases["chat"]:
+                    self.ns_aliases["completions"][t.id] = self.ns_aliases["chat"][inner.id]
+
     def _collect_method_aliases(self) -> None:
         for node in ast.walk(self.tree):
             if isinstance(node, ast.Assign) and len(node.targets) == 1:
@@ -311,6 +346,15 @@ class _ModuleScanner:
                 if conf:
                     api = f"openai.chat.completions.{hit[1]}"
                     receiver = _unparse(hit[0])
+            elif (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "create"
+                and isinstance(node.func.value, ast.Attribute)
+                and node.func.value.attr == "responses"
+                and self._classify_receiver(node.func.value.value, node) == "high"
+            ):
+                api, conf = "openai.responses.create", "high"
+                receiver = _unparse(node.func.value.value)
             else:
                 dotted = self.resolve(node.func)
                 if dotted in LITELLM_FUNCS:
@@ -483,6 +527,7 @@ class _ModuleScanner:
     def run(self) -> None:
         self._collect_imports()
         self._collect_clients()
+        self._collect_namespace_aliases()
         self._collect_method_aliases()
         self._collect_calls()
         self._collect_wrappers()

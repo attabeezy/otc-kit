@@ -12,14 +12,14 @@ def test_fixture_labels_cover_every_fixture():
     pys = sorted(p.stem for p in FIXTURES.glob("f*.py"))
     labels = sorted(p.name.replace(".expected.json", "") for p in FIXTURES.glob("*.expected.json"))
     assert pys == labels
-    assert 25 <= len(pys) <= 30
+    assert len(pys) == 34  # f01-f30 by the scanner's author, f31-f34 from the reviewer
 
 
 def test_fixture_accuracy_no_misses_no_false_positives():
     s = evaluate_dir(FIXTURES)["summary"]
     assert s["call_sites_missed"] == 0
     assert s["call_sites_false_positives"] == 0
-    assert s["call_sites_found"] == s["call_sites_expected"] == 28
+    assert s["call_sites_found"] == s["call_sites_expected"] == 32
     assert s["clients"]["false_positives"] == 0
 
 

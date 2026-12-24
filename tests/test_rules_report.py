@@ -323,3 +323,15 @@ def test_test_gate_needs_an_import_not_a_word(tmp_path):
     (t / "test_wrong_attr.py").write_text("import pkg.job\n\n\ndef test_x():\n    pkg.job.client\n")
     tests = plan_path(tmp_path, "claude-haiku-4-5")[0].sites[0].tests
     assert tests == ["tests/test_direct.py", "tests/test_from.py", "tests/test_mod.py"]
+
+
+def test_responses_api_is_a_stop_and_aliases_are_assist():
+    """Reviewer finding: Responses API calls were ignored; aliased chains must not be renamed."""
+    for name, kind in [
+        ("f34_responses_api.py", "stop"),
+        ("f31_with_raw_response.py", "assist"),
+        ("f32_chat_alias.py", "assist"),
+        ("f33_completions_alias.py", "assist"),
+    ]:
+        plan = plan_source((FIXTURES / name).read_text(), name, target_model="claude-haiku-4-5")
+        assert (kind, "call") in kinds(plan), name
