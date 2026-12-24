@@ -155,9 +155,12 @@ def agreement(
 
 
 def _frac(k: int, n: int) -> str:
+    """'k of n (p%)'; exact 0% and 100% only when exact, otherwise one decimal."""
     if not n:
         return "0 of 0"
-    return f"{k} of {n} ({100 * k / n:.0f}%)"
+    pct = 100 * k / n
+    shown = f"{pct:.0f}" if k in (0, n) else f"{pct:.1f}"
+    return f"{k} of {n} ({shown}%)"
 
 
 def render_table(metrics: list[ArmMetrics]) -> str:

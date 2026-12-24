@@ -7,6 +7,10 @@ case-studies/ibn-llm/review/review-sheet.md (outputs to review; verdicts are rec
 case-studies/ibn-llm/review/verdicts.json).
 
 Usage: uv run python scripts/sweep_report.py <sweep_id>
+
+In a clean clone (no runs/ directory) it reads the committed records instead:
+    uv run python scripts/sweep_report.py ibn-sweep-20261223
+reads results/ibn-llm/raw/ibn-sweep-20261223-<arm>.jsonl and rewrites the same outputs.
 """
 
 from __future__ import annotations
@@ -77,8 +81,18 @@ def correctness(recs: list[dict], ids: set[str]) -> dict:
 def main(argv: list[str]) -> int:
     sweep = argv[0]
     kit_commit = git_commit()
-    src = REPO_ROOT / "runs" / sweep
-    records = {a: load_records(src / f"{a}.jsonl") for a in ORDER if (src / f"{a}.jsonl").exists()}
+    run_dir = REPO_ROOT / "runs" / sweep
+    from_runs = run_dir.is_dir()
+
+    def path(a: str):
+        if from_runs:
+            return run_dir / f"{a}.jsonl"
+        return OUT / "raw" / f"{sweep}-{a}.jsonl"
+
+    records = {a: load_records(path(a)) for a in ORDER if path(a).exists()}
+    if not records:
+        print(f"no records for {sweep} in runs/ or results/ibn-llm/raw/", file=sys.stderr)
+        return 2
     items = {it["item_id"]: it for it in load_items(headline_only=False)}
     headline = {i for i, it in items.items() if it["headline"]}
     excluded = set(items) - headline
@@ -155,7 +169,8 @@ def main(argv: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "raw").mkdir(exist_ok=True)
     for a in records:
-        shutil.copy(src / f"{a}.jsonl", OUT / "raw" / f"{sweep}-{a}.jsonl")
+        if from_runs:
+            shutil.copy(path(a), OUT / "raw" / f"{sweep}-{a}.jsonl")
     (OUT / f"{date}-sweep.json").write_text(json.dumps(record, indent=2) + "\n")
 
     def frac(x):

@@ -27,8 +27,16 @@ from o2c.scanner import CallSite, ClientSite, _ModuleScanner, iter_python_files
 
 DEFAULT_MAX_TOKENS = 4096
 DROP_PARAMS = {
-    "temperature": (6, "rejected for non-default values on Haiku 5.5 and Sonnet 5.5"),
-    "top_p": (6, "rejected for non-default values on Haiku 5.5 and Sonnet 5.5"),
+    "temperature": (
+        6,
+        "anthropic SDK 2.x messages.create has no temperature argument; non-default values "
+        "are also rejected on Haiku 5.5 and Sonnet 5.5",
+    ),
+    "top_p": (
+        6,
+        "anthropic SDK 2.x messages.create has no top_p argument; non-default values are also "
+        "rejected on Haiku 5.5 and Sonnet 5.5",
+    ),
     "seed": (10, "no equivalent; record that determinism changes"),
     "frequency_penalty": (10, "no equivalent; record the change"),
     "presence_penalty": (10, "no equivalent; record the change"),

@@ -147,4 +147,4 @@ def test_parity_metrics_and_agreement():
     ag = agreement(old, new)
     assert (ag["compared"], ag["agree"], ag["disagree_items"]) == (3, 1, ["x2", "x3"])
     table = render_table([m_old, m_new])
-    assert "| Parse success | 2 of 3 (67%) | 1 of 3 (33%) |" in table
+    assert "| Parse success | 2 of 3 (66.7%) | 1 of 3 (33.3%) |" in table
