@@ -20,8 +20,8 @@ Same model (Haiku 4.5), same prompt, same `max_tokens`:
 | OpenRouter with `response_format={"type": "json_object"}` (N1) | 0 of 606 |
 
 ibn-llm strips fences before parsing, so parse success stayed at 202 of 202 per rep for both arms,
-and correctness showed no detectable change. Code that called `json.loads` on the raw text would have failed on about 91% of calls after
-the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano returned no fenced replies. The Skill now
+and correctness showed no detectable change. Code that called `json.loads` on the raw text would
+have failed on about 91% of calls after the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano returned no fenced replies. The Skill now
 says to keep fence stripping (mapping rows 11 and 29).
 
 ## Headline: correctness on the 178 headline items (per rep, out of 178)
