@@ -112,5 +112,5 @@ mapping row cites it):
 
 ## Reference
 
-`references/mapping.md`: 30 rows, each with its source, plus stop-and-ask conditions and
+`references/mapping.md`: 31 rows, each with its source, plus stop-and-ask conditions and
 corrections to the spec's table.

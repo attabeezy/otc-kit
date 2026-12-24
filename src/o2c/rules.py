@@ -39,7 +39,8 @@ RENAME_PARAMS = {
     "max_completion_tokens": ("max_tokens", 5),
     "stop": ("stop_sequences", 7),
 }
-KEEP_PARAMS = {"model", "messages", "max_tokens", "timeout", "metadata"}
+KEEP_PARAMS = {"model", "messages", "max_tokens", "timeout"}
+SYSTEM_ROLES = {"system", "developer"}
 STOP_PARAMS = {
     "logprobs": 9,
     "top_logprobs": 9,
@@ -51,7 +52,7 @@ ASSIST_PARAMS = {
     "tool_choice": (15, "forced tool_choice fails on Sonnet 5.5"),
     "parallel_tool_calls": (17, "becomes tool_choice.disable_parallel_tool_use"),
     "reasoning_effort": (19, "maps to thinking or output_config.effort per model"),
-    "user": (None, "maps to metadata={'user_id': ...}"),
+    "user": (31, "maps to metadata={'user_id': ...}"),
 }
 CLIENT_KEEP = {"max_retries", "timeout"}
 CLIENT_DROP = {"api_key", "base_url", "default_headers", "organization", "project"}
@@ -328,6 +329,20 @@ class _FilePlanner:
             idx = items.index(kw)
             if name in KEEP_PARAMS:
                 continue
+            if name == "metadata":
+                d = _dict_literal(kw.value)
+                if d is not None and set(d) == {"user_id"}:
+                    continue
+                acts.append(
+                    Action(
+                        "assist",
+                        "metadata",
+                        "Claude metadata accepts only user_id; other keys are rejected",
+                        31,
+                        line,
+                    )
+                )
+                continue
             if name in DROP_PARAMS:
                 row, why = DROP_PARAMS[name]
                 acts.append(
@@ -479,23 +494,46 @@ class _FilePlanner:
             acts.append(Action("assist", "messages", "tool result messages change shape", 20, line))
         if None in roles:
             acts.append(Action("assist", "messages", "message entries not literal dicts", 4, line))
-        sys_idx = [i for i, r in enumerate(roles) if r == "system"]
+        sys_idx = [i for i, r in enumerate(roles) if r in SYSTEM_ROLES]
         if not sys_idx:
             return acts
-        if sys_idx != [0]:
+        lead = sys_idx == list(range(len(sys_idx)))
+        if not lead:
             acts.append(
-                Action("assist", "messages", "several or mid-list system messages", 4, line)
+                Action(
+                    "assist",
+                    "messages",
+                    "system or developer message after a user or assistant turn",
+                    4,
+                    line,
+                )
             )
             return acts
-        d = dicts[0]
-        if set(d) != {"role", "content"}:
+        if any(set(dicts[i]) != {"role", "content"} for i in sys_idx):
             acts.append(Action("assist", "messages", "system message has extra keys", 4, line))
             return acts
-        content = self.src.text(d["content"])
-        e1 = _delete_item(self.src, v.elts, 0)
-        e2 = _insert_keyword(self.src, node, f"system={content}")
+        contents = [dicts[i]["content"] for i in sys_idx]
+        if len(contents) == 1:
+            system = self.src.text(contents[0])
+        elif all(isinstance(c, ast.Constant) and isinstance(c.value, str) for c in contents):
+            system = json.dumps("\n\n".join(c.value for c in contents))
+        else:
+            system = '"\\n\\n".join([' + ", ".join(self.src.text(c) for c in contents) + "])"
+        edits = [Edit(self.src.start(v.elts[0]), self.src.start(v.elts[len(sys_idx)]), "")]
+        if len(sys_idx) == len(v.elts):
+            edits = [Edit(self.src.start(v.elts[0]), self.src.end(v.elts[-1]), "")]
+        edits.append(_insert_keyword(self.src, node, f"system={system}"))
+        used = sorted({roles[i] for i in sys_idx})
+        what = "the system message" if len(sys_idx) == 1 else f"{len(sys_idx)} leading messages"
         acts.append(
-            Action("auto", "messages", "move the system message to system=", 4, line, [e1, e2])
+            Action(
+                "auto",
+                "messages",
+                f"move {what} ({'/'.join(used)}) to system=, joined with blank lines",
+                4,
+                line,
+                edits,
+            )
         )
         return acts
 

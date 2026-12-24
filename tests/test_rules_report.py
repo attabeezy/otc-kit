@@ -245,3 +245,22 @@ def test_importers_of_handles_from_and_module_imports(tmp_path):
         for p in ["pkg/llm.py", "a.py", "b.py", "pkg/c.py", "d.py"]
     }
     assert importers_of(trees, "pkg/llm.py", "client") == ["a.py", "b.py", "pkg/c.py"]
+
+
+def test_developer_role_and_metadata():
+    """Reviewer probe: developer messages and arbitrary metadata were rated auto but would 400."""
+    src = (REPOS / "roles_metadata" / "m.py").read_text()
+    plan = plan_source(src, "m.py")
+    by_fn = {s.function: s for s in plan.sites}
+    assert ("assist", "metadata") in {(a.kind, a.target) for a in by_fn["f"].actions}
+    assert ("assist", "user") in {(a.kind, a.target) for a in by_fn["g"].actions}
+    assert ("assist", "messages") in {(a.kind, a.target) for a in by_fn["g"].actions}
+    assert by_fn["h"].status == "auto" and by_fn["k"].status == "auto"
+    from o2c.rules import apply_edits
+
+    out = apply_edits(src, [e for a in plan.all_actions() if a.kind == "auto" for e in a.edits])
+    assert 'system="be brief"' in out
+    assert 'system="a\\n\\nb"' in out
+    assert 'system="\\n\\n".join([SYS, "b"])' in out
+    assert '"role": "developer"' not in out
+    assert 'metadata={"user_id": "u"}' in out

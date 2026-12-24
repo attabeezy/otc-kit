@@ -72,7 +72,7 @@ The script checks the ledger caps before the first call, stops at `--stop-usd`, 
 - **parity.py and report.py.** Compute the metrics per arm and write the reports.
 - **ledger.py.** Enforces per-provider spending caps.
 - **The arms.** N2 isolates the code change from N1, and N3 isolates the model change from N2.
-- **The Skill** (`skills/openai-to-claude/`) holds the workflow, a 30-row mapping in which every
+- **The Skill** (`skills/openai-to-claude/`) holds the workflow, a 31-row mapping in which every
   row is cited to the claude-api skill, and the stop-and-ask conditions.
 
 How this differs from Anthropic's tools:
