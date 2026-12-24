@@ -718,21 +718,62 @@ def apply_source(source: str, plan: FilePlan, allow_partial: bool = False) -> st
     return out
 
 
-def find_tests(root: Path, function: str | None) -> list[str]:
-    """Test files under root that mention the call site's function name (a heuristic)."""
-    if not function:
+def test_references(tree: ast.Module, test_rel: str, src_rel: str, function: str) -> bool:
+    """True if a test module imports the source module and refers to the function in code.
+
+    Accepted: `from mod import fn` (or the function's class), or importing the module (or
+    `from pkg import mod`) and then an attribute reference `mod.fn` / `mod.Class` in code. Names in
+    strings and comments do not count, because the ast has no comments and strings are not names.
+    """
+    mods = module_names(src_rel)
+    parts = function.split(".")
+    wanted = {parts[0], parts[-1]}  # the function, or for a method its class and name
+    imported_names: set[str] = set()
+    mod_aliases: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            m = _resolve_from(test_rel, n)
+            for al in n.names:
+                if m in mods and al.name in wanted:
+                    imported_names.add(al.asname or al.name)
+                if m and f"{m}.{al.name}" in mods:
+                    mod_aliases.add(al.asname or al.name)
+        elif isinstance(n, ast.Import):
+            for al in n.names:
+                if al.name in mods:
+                    mod_aliases.add(al.asname or al.name)
+    if imported_names:
+        return True
+    for n in ast.walk(tree):
+        if (
+            isinstance(n, ast.Attribute)
+            and n.attr in wanted
+            and ast.unparse(n.value) in mod_aliases
+        ):
+            return True
+    return False
+
+
+def find_tests(
+    root: Path, function: str | None, src_rel: str | None = None, trees: dict | None = None
+) -> list[str]:
+    """Test files that import the call site's module and use its function (resolved with ast)."""
+    if not function or src_rel is None:
         return []
-    name = function.split(".")[-1]
     hits = []
     for p in iter_python_files(root):
-        rel = p.relative_to(root)
-        if not (rel.name.startswith("test_") or rel.name.endswith("_test.py")):
+        rel = str(p.relative_to(root))
+        name = Path(rel).name
+        if not (name.startswith("test_") or name.endswith("_test.py")):
             continue
-        try:
-            if re.search(rf"\b{re.escape(name)}\b", p.read_text(encoding="utf-8")):
-                hits.append(str(rel))
-        except UnicodeDecodeError:
-            continue
+        tree = (trees or {}).get(rel)
+        if tree is None:
+            try:
+                tree = ast.parse(p.read_text(encoding="utf-8"), filename=rel)
+            except (SyntaxError, UnicodeDecodeError):
+                continue
+        if test_references(tree, rel, src_rel, function):
+            hits.append(rel)
     return hits
 
 
@@ -853,13 +894,14 @@ def plan_path(
         if not fp.sites and not fp.clients:
             continue
         for sp in fp.sites:
-            sp.tests = find_tests(root, sp.function) if root.is_dir() else []
+            sp.tests = find_tests(root, sp.function, rel, trees) if root.is_dir() else []
             if require_tests and not sp.tests:
                 sp.actions.append(
                     Action(
                         "stop",
                         "tests",
-                        "no test mentions this function; add one before changing the call",
+                        "no test imports this module and uses this function; add one before "
+                        "changing the call",
                         None,
                         sp.line,
                     )

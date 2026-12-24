@@ -300,3 +300,26 @@ def test_cli_apply_refuses_partial_files(tmp_path):
     r = subprocess.run([*cmd, "--allow-partial"], capture_output=True, text=True, check=False)
     assert "assist items remain" in r.stdout
     assert "messages.create" in (repo / "w.py").read_text()
+
+
+def test_test_gate_needs_an_import_not_a_word(tmp_path):
+    """Reviewer finding: any word match in any test file passed the gate (e.g. subprocess.run)."""
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "job.py").write_text(
+        "from openai import OpenAI\nclient = OpenAI()\n\n\ndef run(q):\n"
+        "    r = client.chat.completions.create(model='gpt-4o', max_tokens=5,"
+        " messages=[{'role': 'user', 'content': q}])\n    return r.choices[0].message.content\n"
+    )
+    t = tmp_path / "tests"
+    t.mkdir()
+    (t / "test_other.py").write_text(
+        "import subprocess\n# run is tested elsewhere\n\n\ndef test_x():\n"
+        "    subprocess.run(['true'])\n    assert 'run'\n"
+    )
+    assert plan_path(tmp_path, "claude-haiku-4-5")[0].sites[0].tests == []
+    (t / "test_mod.py").write_text("import pkg.job\n\n\ndef test_x():\n    pkg.job.run\n")
+    (t / "test_from.py").write_text("from pkg import job as j\n\n\ndef test_x():\n    j.run\n")
+    (t / "test_direct.py").write_text("from pkg.job import run\n")
+    (t / "test_wrong_attr.py").write_text("import pkg.job\n\n\ndef test_x():\n    pkg.job.client\n")
+    tests = plan_path(tmp_path, "claude-haiku-4-5")[0].sites[0].tests
+    assert tests == ["tests/test_direct.py", "tests/test_from.py", "tests/test_mod.py"]
