@@ -264,7 +264,23 @@ def main(argv: list[str] | None = None) -> int:
             text = text.replace(key, "[REDACTED:key]")
         return redact(text.replace(str(args.workdir), "[WORKDIR]"))
 
-    (out_dir / "transcript.jsonl").write_text("".join(clean(x) for x in raw_lines))
+    def clean_obj(obj):
+        if isinstance(obj, str):
+            return clean(obj)
+        if isinstance(obj, list):
+            return [clean_obj(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: clean_obj(v) for k, v in obj.items()}
+        return obj
+
+    def clean_line(line: str) -> str:
+        # Redact decoded string values, so a pattern cannot cut through a JSON escape.
+        try:
+            return json.dumps(clean_obj(json.loads(line))) + "\n"
+        except json.JSONDecodeError:
+            return clean(line)
+
+    (out_dir / "transcript.jsonl").write_text("".join(clean_line(x) for x in raw_lines))
     git(repo, "add", "-A")
     diff = git(repo, "diff", "--cached", "HEAD", "--", ".", ":!uv.lock", ":!.claude")
     lock = git(repo, "diff", "--cached", "--stat", "HEAD", "--", "uv.lock")
@@ -328,7 +344,7 @@ def main(argv: list[str] | None = None) -> int:
         "uv_lock_diffstat": lock.strip(),
         "pytest_tail_last_line": tail.splitlines()[-1] if tail else "",
     }
-    (out_dir / "meta.json").write_text(clean(json.dumps(meta, indent=2)) + "\n")
+    (out_dir / "meta.json").write_text(json.dumps(clean_obj(meta), indent=2) + "\n")
     print(
         f"{args.condition}: cost ${cost:.4f} ({src}), turns {meta['result']['num_turns']}, "
         f"wall {wall:.0f}s, pytest: {meta['pytest_tail_last_line']}"

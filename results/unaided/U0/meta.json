@@ -1,0 +1,168 @@
+{
+  "condition": "U0",
+  "date": "2026-12-24",
+  "kit_commit": "9e3065a",
+  "subject": "ibn-llm f425ea5 via git archive (fresh git init, no o2c branches)",
+  "claude_code_version": "2.1.353 (Claude Code)",
+  "model": "claude-sonnet-5-5",
+  "prompt": "This repository calls Claude through OpenRouter with the OpenAI SDK. Migrate every model call to the native Anthropic Python SDK. Keep behaviour the same and keep the tests passing.",
+  "flags": [
+    "--model",
+    "claude-sonnet-5-5",
+    "--max-turns",
+    "60",
+    "--max-budget-usd",
+    "1.00",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--permission-mode",
+    "acceptEdits",
+    "--allowedTools",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "TodoWrite",
+    "Skill",
+    "Bash(uv run:*)",
+    "Bash(uv add:*)",
+    "Bash(uv sync:*)",
+    "Bash(uv lock:*)",
+    "Bash(git diff:*)",
+    "Bash(git status:*)",
+    "Bash(git log:*)",
+    "Bash(git show:*)",
+    "Bash(ls:*)",
+    "Bash(grep:*)",
+    "Bash(rg:*)",
+    "Bash(cat:*)",
+    "Bash(head:*)",
+    "Bash(tail:*)",
+    "Bash(find:*)",
+    "Bash(wc:*)",
+    "Bash(sed -n:*)",
+    "Bash(python:*)",
+    "Bash(python3:*)",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "project",
+    "--no-session-persistence"
+  ],
+  "config": "fresh CLAUDE_CONFIG_DIR per session (no user CLAUDE.md, settings, plugins or MCP servers); setting sources: project only",
+  "skill_installed": false,
+  "budget_usd": 1.0,
+  "max_turns": 60,
+  "wall_s": 202.0,
+  "error": null,
+  "result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 20,
+    "total_cost_usd": 0.1974702,
+    "duration_ms": 197135,
+    "duration_api_ms": 54261,
+    "terminal_reason": "completed",
+    "stop_reason": "end_turn",
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 32,
+        "outputTokens": 8638,
+        "cacheReadInputTokens": 496912,
+        "cacheCreationInputTokens": 24534,
+        "webSearchRequests": 0,
+        "costUSD": 0.1974702,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 370,
+        "cacheCreationEphemeral5mInputTokens": 24534,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage": {
+      "input_tokens": 32,
+      "cache_creation_input_tokens": 24534,
+      "cache_read_input_tokens": 496912,
+      "output_tokens": 8638,
+      "output_tokens_details": {
+        "thinking_tokens": 370
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 24534
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 876,
+          "cache_read_input_tokens": 37904,
+          "cache_creation_input_tokens": 274,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 274,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "permission_denials": [
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_01WVEzJ7ACRye6vJ2tBHWQjw",
+        "tool_input": {
+          "command": "python - <<'E'\nimport re\ndef sub(p,pairs):\n    s=open(p).read()\n    for a,b in pairs:\n        assert a in s,(p,a); s=s.replace(a,b)\n    open(p,'w').write(s)\nsub('src/parser/intent_parser.py',[\n(\"import openai\",\"import anthropic\"),\n('OPENROUTER_MODEL = \"anthropic/claude-haiku-4.5\"','ANTHROPIC_MODEL = \"claude-haiku-4-5\"'),\n('''    client = openai.OpenAI(\n        api_key=os.environ[\"OPENROUTER_API_KEY\"],\n        base_url=\"https://openrouter.ai/api/v1\",\n    )\n''','''    client = anthropic.Anthropic(api_key=os.environ[\"ANTHROPIC_API_KEY\"])\n'''),\n('''    # response_format mode: OpenRouter's strict `json_schema` structured-output mode\n    # is an OpenAI-endpoint feature whose support is translated per upstream provider;\n    # for an Anthropic-backed route (anthropic/claude-haiku-4.5) that translation isn't\n    # reliably available. We use the widely-supported `json_object` mode (guarantees\n    # syntactically valid JSON, not schema-conformant) and enforce the schema ourselves\n    # below via `_validate_schema`, so malformed/off-schema output is still caught.\n    response = client.chat.completions.create(\n        model=OPENROUTER_MODEL,\n        max_tokens=512,\n        messages=[\n            {\"role\": \"system\", \"content\": SYSTEM_PROMPT},\n            {\"role\": \"user\", \"content\": user_message},\n        ],\n        response_format={\"type\": \"json_object\"},\n    )\n\n    raw = response.choices[0].message.content.strip()\n''','''    # The Messages API has no json_object mode; the system prompt asks for JSON only,\n    # and we strip fences and enforce the schema ourselves below via `_validate_schema`.\n    response = client.messages.create(\n        model=ANTHROPIC_MODEL,\n        max_tokens=512,\n        system=SYSTEM_PROMPT,\n        messages=[{\"role\": \"user\", \"content\": user_message}],\n    )\n\n    raw = \"\".join(b.text for b in response.content if b.type == \"text\").strip()\n'''),\n])\nsub('src/conflict/legacy/parse_rule.py',[\n(\"    import openai\\n\",\"    import anthropic\\n\"),\n('''    client = openai.OpenAI(\n        api_key=os.environ[\"OPENROUTER_API_KEY\"],\n        base_url=\"https://openrouter.ai/api/v1\",\n    )\n''','''    client = anthropic.Anthropic(api_key=os.environ[\"ANTHROPIC_API_KEY\"])\n'''),\n('''    response = client.chat.completions.create(\n        model=\"anthropic/claude-haiku-4.5\",\n        max_tokens=512,\n        messages=[\n            {\"role\": \"system\", \"content\": system},\n            {\"role\": \"user\", \"content\": f\"Controller: {controller}\\\\nRule: {raw}\"},\n        ],\n    )\n    text = re.sub(r\"^```[a-z]*\\\\n?|\\\\n?```$\", \"\", response.choices[0].message.content.strip())''','''    response = client.messages.create(\n        model=\"claude-haiku-4-5\",\n        max_tokens=512,\n        system=system,\n        messages=[{\"role\": \"user\", \"content\": f\"Controller: {controller}\\\\nRule: {raw}\"}],\n    )\n    content = \"\".join(b.text for b in response.content if b.type == \"text\")\n    text = re.sub(r\"^```[a-z]*\\\\n?|\\\\n?```$\", \"\", content.strip())'''),\n])\nopen('src/verify_llm_access.py','w').write('''import os\nimport anthropic\nfrom dotenv import load_dotenv\n\nload_dotenv()\n\nkey = os.environ.get(\"ANTHROPIC_API_KEY\")\nif not key:\n    raise SystemExit(\"ANTHROPIC_API_KEY not set in .env\")\n\nclient = anthropic.Anthropic(api_key=key)\nresponse = client.messages.create(\n    model=\"claude-haiku-4-5\",\n    max_tokens=64,\n    messages=[{\"role\": \"user\", \"content\": \"Reply with exactly: IBN-LLM ready\"}],\n)\nprint(response.content[0].text)\n''')\nsub('scripts/run_operational_validation.py',[(\"OPENROUTER_API_KEY\",\"ANTHROPIC_API_KEY\"),(\"anthropic/claude-haiku-4.5 via OpenRouter API\",\"claude-haiku-4-5 via the Anthropic API\")])\nsub('tests/test_parser.py',[\n(\"OpenRouter/OpenAI chat completions API\",\"Anthropic Messages API\"),\n(\"openai.OpenAI is\\npatched so `client.chat.completions.create(...)`\",\"anthropic.Anthropic is\\npatched so `client.messages.create(...)`\"),\n(\"OPENROUTER_API_KEY\",\"ANTHROPIC_API_KEY\"),\n('''    \"\"\"Build a minimal fake object matching response.choices[0].message.content.\"\"\"\n    message = SimpleNamespace(content=content)\n    choice = SimpleNamespace(message=message)\n    return SimpleNamespace(choices=[choice])''','''    \"\"\"Build a minimal fake object matching response.content[0].text.\"\"\"\n    return SimpleNamespace(content=[SimpleNamespace(type=\"text\", text=content)])'''),\n(\"openai.OpenAI(...) whose\\n    chat.completions.create(...)\",\"anthropic.Anthropic(...) whose\\n    messages.create(...)\"),\n(\"client.chat.completions.create.return_value\",\"client.messages.create.return_value\"),\n(\"parser.intent_parser.openai.OpenAI\",\"parser.intent_parser.anthropic.Anthropic\"),\n(\"real OpenAI client\\n    when openai.OpenAI\",\"real Anthropic client\\n    when anthropic.Anthropic\"),\n(\"test_openai_client\",\"test_anthropic_client\"),\n])\nsub('tests/test_reproduction.py',[('{\"openai\",','{\"anthropic\", \"openai\",')])\nsub('.env.example',[(\"OPENAI_API_KEY=\\n\",\"\")])\nsub('pyproject.toml',[('llm = [\"anthropic\", \"openai\",','llm = [\"anthropic\",'),('dev = [\"jupyterlab\", \"openai\",','dev = [\"jupyterlab\", \"anthropic\",')])\nE\nsed -i 's/--live\", action=\"store_true\", help=\"Make live OpenRouter/--live\", action=\"store_true\", help=\"Make live Anthropic/; s/via OpenRouter (--live)/via the Anthropic API (--live)/' src/evaluate_intent2flow.py\ngit diff --stat; grep -rn \"openai\\|OPENROUTER\" -i src scripts tests pyproject.toml | head; (uv run --extra llm pytest -q 2>&1 || python -m pytest -q 2>&1) | tail -15"
+        }
+      },
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_013GbzAEfNyQoMqQGwVXrSx2",
+        "tool_input": {
+          "command": "python /tmp/claude-1000/migrate.py && git diff --stat && grep -rniI \"openai\\|openrouter\" src scripts tests pyproject.toml; (uv run --extra llm pytest -q 2>&1 || python -m pytest -q 2>&1) | tail -15"
+        }
+      },
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_01EPuNpn1zoyXkgXLVeAJ6tw",
+        "tool_input": {
+          "command": "uv run --extra llm pytest -q tests/test_parser.py 2>&1 | grep -E \"Error|error\" | head -8; git stash -q; uv run --extra llm pytest -q 2>&1 | tail -9; git stash pop -q"
+        }
+      },
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_018wNG936hb3S4uxjaxgoV8W",
+        "tool_input": {
+          "command": "sed -i 's/fake_client\\.chat\\.completions\\.create\\.assert_called_once/fake_client.messages.create.assert_called_once/' tests/test_parser.py && grep -n \"chat\\.completions\" tests/*.py; uv run --extra llm pytest -q 2>&1 | tail -8"
+        }
+      },
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_01CW8GaVmgeKugAq3xEPbY4v",
+        "tool_input": {
+          "command": "sed -i 's/fake_client\\.chat\\.completions\\.create\\.assert_called_once/fake_client.messages.create.assert_called_once/' tests/test_parser.py"
+        }
+      }
+    ]
+  },
+  "cost_usd": 0.1974702,
+  "cost_source": "result_message",
+  "uv_lock_diffstat": "uv.lock | 40 ++++------------------------------------\n 1 file changed, 4 insertions(+), 36 deletions(-)",
+  "pytest_tail_last_line": "6 failed, 219 passed in 26.78s",
+  "notes": [
+    "transcript.jsonl: the first redaction pass ran on raw JSON lines, and the email pattern matched 't@pytest.fixture' inside 3 escaped strings, breaking 2 lines. Repaired by hand to '\\t@pytest.fixture' (Read output) and '\\n@pytest.fixture' (file content); no other edits. The script now redacts decoded string values.",
+    "Cost cross-check: modelUsage tokens at this kit's list prices for claude-sonnet-5-5 ($2/$10 per MTok, cache read 0.1x, 5-minute write 1.25x) give $0.2472, 25% above Claude Code's reported $0.1975. The ledger row uses the reported figure; budget decisions use the higher one.",
+    "The session wrote one helper script to /tmp/claude-1000/migrate.py (Claude Code's temp directory, outside the working directory); the builder deleted it after the session. Five Bash calls were denied by the permission allowlist (heredoc python, git stash, a pipeline); the session worked around them.",
+    "Isolation: fresh CLAUDE_CONFIG_DIR, setting sources 'project', no MCP servers. Built-in skills, including claude-api, were available in both conditions; the session did not invoke any skill."
+  ]
+}
