@@ -25,6 +25,7 @@ The subject is ibn-llm, an intent-to-flow-rule parser. Two points matter for rea
 | Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them (one change later approved by the repository owner). The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
 | Scanner on ibn-llm `f425ea5`, checked against a text search | none (offline) | 1 | 3 of 3 call sites, 0 false positives. The spec named 2; the third is `src/verify_llm_access.py` | `results/scanner/ibn-llm-scan.md` |
 | Scanner on agentdataset `639999e` (scan only, not migrated) | none (offline) | 1 | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
+| Claude Code unaided (U0) vs with the Skill (U1), Sonnet 5.5, ibn-llm `f425ea5` | `claude-sonnet-5-5`; behaviour arms `claude-haiku-4-5` | 1 session each; 30 items x 1 rep | Checklist 14.0 vs 15.5 of 17. Both migrated all 3 call sites with suites at baseline; U1 added a refusal check and block-type reads; neither handled truncation or stopped on untested code. Requests identical to N2 on 30 of 30 items. Cost $0.1975 vs $0.2410 | `results/unaided/README.md` |
 | Scanner on 34 hand-written fixtures (30 by the scanner's author, 4 from an independent reviewer) | none (offline) | 1 | 32 of 32 call sites, 0 false positives; 28 of 28 clients; 39 of 39 response fields. Before the fix for the reviewer's 4: 28 of 32 | `results/scanner/fixture-accuracy.md` |
 
 Sources: `results/ibn-llm/2026-12-23-sweep.json`, produced by `scripts/sweep_report.py` from
@@ -116,8 +117,11 @@ How this differs from Anthropic's tools:
   - On ibn-llm the rules stopped on two call sites that had no test. The stop fired on
     src/verify_llm_access.py (no test covers it). The repository owner reviewed and approved the
     change on 2026-12-24.
-- **No unaided baseline yet.** The Skill has not been compared with Claude Code working unaided
-  (plan: `docs/UNAIDED_BASELINE_PLAN.md`, not run).
+- **Unaided baseline is n = 1.** One Claude Code session per condition (`results/unaided/`).
+  - Claude Code alone did the mechanical migration about as well as with the Skill.
+  - The Skill added the refusal and block-type checks.
+  - Neither session followed the stop rule for untested code.
+  - Without the `o2c` CLI installed, the Skill alone did not lead to a behaviour measurement.
 - **Small sample for variation.** One sweep, with 3 reps per arm.
 
 ## More

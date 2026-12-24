@@ -1,7 +1,7 @@
 # Plan: Claude Code unaided baseline (spec risk 2)
 
-Status: approved by the repository owner on 2026-12-24, with a $2.09 hard stop. Results are
-recorded under `results/unaided/` once run.
+Status: approved by the repository owner on 2026-12-24, with a $2.09 hard stop. Run on
+2026-12-24; results and deviations from this plan are in `results/unaided/README.md`.
 
 ## Question
 
