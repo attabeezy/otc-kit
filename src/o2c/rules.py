@@ -77,6 +77,7 @@ class Action:
     row: int | None
     line: int
     edits: list[Edit] = field(default_factory=list, repr=False)
+    client_target: str | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
         return {
@@ -591,7 +592,9 @@ class _FilePlanner:
         note = f"{client.cls}(...) to anthropic.{cls}()"
         if dropped:
             note += f"; drops {', '.join(dropped)} (key now from ANTHROPIC_API_KEY)"
-        return Action("auto", "client", note, 1, line, [e])
+        act = Action("auto", "client", note, 1, line, [e])
+        act.client_target = client.target
+        return act
 
     def _other_client_uses(self, node: ast.Call, client: ClientSite) -> int | None:
         """Line of the first use of this client that is not a chat completions call, if any."""
@@ -688,11 +691,112 @@ def find_tests(root: Path, function: str | None) -> list[str]:
     return hits
 
 
+def module_names(rel: str) -> set[str]:
+    """Dotted module names a file can be imported as (with and without a leading src/)."""
+    parts = list(Path(rel).with_suffix("").parts)
+    if parts and parts[-1] == "__init__":
+        parts = parts[:-1]
+    names = {".".join(parts)} if parts else set()
+    if len(parts) > 1 and parts[0] == "src":
+        names.add(".".join(parts[1:]))
+    return names
+
+
+def _resolve_from(rel: str, node: ast.ImportFrom) -> str | None:
+    """Absolute module of a (possibly relative) `from ... import` in file rel."""
+    if node.level == 0:
+        return node.module
+    pkg = list(Path(rel).parent.parts)
+    if node.level > 1:
+        pkg = pkg[: len(pkg) - (node.level - 1)]
+    base = ".".join(pkg)
+    if node.module:
+        return f"{base}.{node.module}" if base else node.module
+    return base
+
+
+def importers_of(trees: dict[str, ast.Module], rel: str, name: str) -> list[str]:
+    """Files (other than rel) that import `name` from rel's module, or use mod.name."""
+    mods = module_names(rel)
+    hits = []
+    for other, tree in trees.items():
+        if other == rel:
+            continue
+        aliases: set[str] = set()
+        found = False
+        for n in ast.walk(tree):
+            if isinstance(n, ast.ImportFrom):
+                m = _resolve_from(other, n)
+                if m in mods and any(a.name in (name, "*") for a in n.names):
+                    found = True
+                for a in n.names:  # from pkg import llm
+                    if m and f"{m}.{a.name}" in mods:
+                        aliases.add(a.asname or a.name)
+            elif isinstance(n, ast.Import):
+                for a in n.names:
+                    if a.name in mods:
+                        aliases.add(a.asname or a.name)
+        if not found and aliases:
+            for n in ast.walk(tree):
+                if isinstance(n, ast.Attribute) and n.attr == name:
+                    base = ast.unparse(n.value)
+                    if base in aliases:
+                        found = True
+                        break
+        if found:
+            hits.append(other)
+    return sorted(hits)
+
+
+def _mark_shared_clients(plans: list[FilePlan], trees: dict[str, ast.Module]) -> None:
+    """A module-level client that other files import is converted only with all its users.
+
+    The rules convert one file at a time, so converting a shared client would leave the
+    importing files calling OpenAI methods on an Anthropic client. Such clients become assist.
+    """
+    for fp in plans:
+        for i, act in enumerate(fp.clients):
+            target = getattr(act, "client_target", None)
+            if act.kind != "auto" or not target or "." in target:
+                continue
+            users = importers_of(trees, fp.file, target)
+            if not users:
+                continue
+            fp.clients[i] = Action(
+                "assist",
+                "client",
+                f"client `{target}` is imported by {', '.join(users)}; convert it together with "
+                "the call sites in those files",
+                1,
+                act.line,
+            )
+            for sp in fp.sites:
+                sp.actions.append(
+                    Action(
+                        "assist",
+                        "client",
+                        f"client at line {act.line} is shared with other "
+                        "files and not converted by the rules",
+                        1,
+                        sp.line,
+                    )
+                )
+        if not any(a.kind == "auto" for a in fp.clients):
+            fp.imports = [a for a in fp.imports if a.target != "import"]
+
+
 def plan_path(
     root: str | Path, target_model: str | None = None, require_tests: bool = True
 ) -> list[FilePlan]:
     root = Path(root)
     plans = []
+    trees: dict[str, ast.Module] = {}
+    for p in iter_python_files(root):
+        rel = str(p.relative_to(root)) if root.is_dir() else p.name
+        try:
+            trees[rel] = ast.parse(p.read_text(encoding="utf-8"), filename=rel)
+        except (SyntaxError, UnicodeDecodeError):
+            continue
     for p in iter_python_files(root):
         rel = str(p.relative_to(root)) if root.is_dir() else p.name
         if rel.startswith("tests/") or Path(rel).name.startswith("test_"):
@@ -716,4 +820,5 @@ def plan_path(
                     )
                 )
         plans.append(fp)
+    _mark_shared_clients(plans, trees)
     return plans

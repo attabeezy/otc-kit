@@ -9,7 +9,15 @@ from pathlib import Path
 import pytest
 
 from o2c.report import render_migration, render_results
-from o2c.rules import Edit, apply_edits, apply_source, native_model_id, plan_path, plan_source
+from o2c.rules import (
+    Edit,
+    apply_edits,
+    apply_source,
+    importers_of,
+    native_model_id,
+    plan_path,
+    plan_source,
+)
 from o2c.scanner import scan_source
 
 FIXTURES = Path(__file__).parent / "fixtures" / "scanner"
@@ -210,3 +218,30 @@ def test_cli_plan_runs_offline(tmp_path):
     )
     assert r.returncode == 0, r.stderr
     assert out.read_text().startswith("# Migration plan")
+
+
+REPOS = Path(__file__).parent / "fixtures" / "repos"
+
+
+def test_shared_client_is_not_converted_alone():
+    """Reviewer probe: converting pkg/llm.py's client would break pkg/use.py, which imports it."""
+    plans = {fp.file: fp for fp in plan_path(REPOS / "shared_client")}
+    llm = plans["pkg/llm.py"]
+    assert [a.kind for a in llm.clients] == ["assist"]
+    assert "pkg/use.py" in llm.clients[0].change
+    assert not llm.appliable
+    assert plans["pkg/ok.py"].appliable  # a local client still converts
+
+
+def test_importers_of_handles_from_and_module_imports(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "llm.py").write_text("from openai import OpenAI\nclient = OpenAI()\n")
+    (tmp_path / "a.py").write_text("import pkg.llm\npkg.llm.client.chat\n")
+    (tmp_path / "b.py").write_text("from pkg import llm as L\nL.client\n")
+    (tmp_path / "pkg" / "c.py").write_text("from .llm import client\n")
+    (tmp_path / "d.py").write_text("x = 'pkg.llm.client'\n")
+    trees = {
+        p: ast.parse((tmp_path / p).read_text())
+        for p in ["pkg/llm.py", "a.py", "b.py", "pkg/c.py", "d.py"]
+    }
+    assert importers_of(trees, "pkg/llm.py", "client") == ["a.py", "b.py", "pkg/c.py"]
