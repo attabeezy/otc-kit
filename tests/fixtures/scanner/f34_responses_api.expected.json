@@ -1,0 +1,24 @@
+{
+  "fixture": "f34_responses_api.py",
+  "labelled_by": "hand, from the independent reviewer's probes (2026-12-24), written before the scanner fix",
+  "call_sites": [
+    {
+      "line": 9,
+      "api": "openai.responses.create",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "output_text"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 5,
+      "class": "OpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

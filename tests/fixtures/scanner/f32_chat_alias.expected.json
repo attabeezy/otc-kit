@@ -1,0 +1,24 @@
+{
+  "fixture": "f32_chat_alias.py",
+  "labelled_by": "hand, from the independent reviewer's probes (2026-12-24), written before the scanner fix",
+  "call_sites": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "model": "gpt-4o-mini",
+      "stream": false,
+      "async": false,
+      "fields": [
+        "choices[0].message.content"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "line": 5,
+      "class": "OpenAI",
+      "provider": "openai"
+    }
+  ],
+  "wrappers": []
+}

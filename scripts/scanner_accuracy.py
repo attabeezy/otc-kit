@@ -30,7 +30,7 @@ def main() -> int:
         "frozen": False,
         "held_out": False,
         "cost_usd": 0.0,
-        "note": "Inputs are 30 hand-written fixture files under tests/fixtures/scanner/, labelled "
+        "note": "Inputs are 34 hand-written fixture files (f31-f34 from reviewer probes) under tests/fixtures/scanner/, labelled "
         "by hand before the scanner was written. Same author wrote fixtures and scanner.",
         "rows": ev["rows"],
         "summary": ev["summary"],
@@ -40,7 +40,7 @@ def main() -> int:
     header = (
         f"# Scanner accuracy on hand-written fixtures\n\n"
         f"Date {date}, commit {record['git_commit']}, {record['n_tasks']} fixture files "
-        "(tests/fixtures/scanner/, hand-written and labelled before the scanner existed). "
+        "(tests/fixtures/scanner/, hand-written; f01-f30 labelled before the scanner existed, f31-f34 from reviewer probes, labelled before the scanner was changed for them). "
         f"Source: `results/scanner/{date}-fixture-accuracy.json`, produced by "
         "`scripts/scanner_accuracy.py`."
     )

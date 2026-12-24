@@ -1,6 +1,6 @@
 # Scanner fixtures (hand-written)
 
-These 30 Python files are hand-written test fixtures, not code from real projects. Each
+These 34 Python files are hand-written test fixtures, not code from real projects. Each
 `fNN_name.py` has a label file `fNN_name.expected.json`, written by hand before the scanner existed
 (see git history: the fixtures and labels were committed before `src/o2c/scanner.py`).
 
@@ -22,3 +22,7 @@ Label fields:
 
 Out of scope by label: `embeddings.create` and legacy `completions.create` (spec sec. 3), and text
 that only mentions an API in a comment, docstring or string.
+
+f31 to f34 come from probes written by an independent reviewer on 2026-12-24. Their labels were
+written and committed before the scanner was changed to handle them. `openai.responses.create` is
+labelled as a call site so that the Responses API is reported (as unsupported), not ignored.

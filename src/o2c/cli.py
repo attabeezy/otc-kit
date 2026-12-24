@@ -57,7 +57,7 @@ def _cmd_demo() -> int:
     print("== 3. Scanner vs hand-written labels\n")
     ev = evaluate_dir(fixtures)
     print(
-        render_markdown(ev["summary"], ev["rows"], "Scanner vs labels on 30 hand-written fixtures")
+        render_markdown(ev["summary"], ev["rows"], "Scanner vs labels on the hand-written fixtures")
     )
     sweep = REPO_ROOT / "results" / "ibn-llm" / "2026-12-23-sweep.json"
     if not sweep.exists():

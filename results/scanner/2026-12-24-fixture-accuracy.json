@@ -1,0 +1,982 @@
+{
+  "study": "scanner",
+  "script": "scripts/scanner_accuracy.py",
+  "git_commit": "0ce3722-dirty",
+  "date": "2026-12-24",
+  "models": [],
+  "provider": "none",
+  "n_tasks": 34,
+  "n_runs_per_task": 1,
+  "arms": [
+    "scanner"
+  ],
+  "frozen": false,
+  "held_out": false,
+  "cost_usd": 0.0,
+  "note": "Inputs are 34 hand-written fixture files (f31-f34 from reviewer probes) under tests/fixtures/scanner/, labelled by hand before the scanner was written. Same author wrote fixtures and scanner.",
+  "rows": [
+    {
+      "fixture": "f01_direct_client.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f02_async_client.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f03_streaming.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f04_async_streaming.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 2,
+        "expected": 2,
+        "reported": 2
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f05_tools.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 4,
+        "expected": 4,
+        "reported": 4
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f06_json_mode.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f07_openrouter_base_url.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f08_openrouter_const.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 3,
+        "expected": 3,
+        "reported": 3
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f09_env_base_url.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f10_aliased_module.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f11_aliased_class.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f12_module_level_client.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f13_litellm_completion.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f14_litellm_acompletion.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f15_litellm_alias.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f16_wrapper_function.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f17_wrapper_class.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f18_dynamic_model_env.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f19_dynamic_model_fstring.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f20_multiple_calls.py",
+      "expected": 2,
+      "found": 2,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 2,
+        "stream": 2,
+        "async": 2
+      },
+      "fields": {
+        "tp": 3,
+        "expected": 3,
+        "reported": 3
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f21_with_options.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f22_inline_client.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f23_method_alias.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f24_kwargs_dict.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f25_negative_anthropic.py",
+      "expected": 0,
+      "found": 0,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f26_negative_other_endpoints.py",
+      "expected": 0,
+      "found": 0,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f27_negative_lookalike.py",
+      "expected": 0,
+      "found": 0,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f28_azure_and_param_client.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f29_parse_structured.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f30_litellm_router.py",
+      "expected": 1,
+      "found": 1,
+      "missed": [],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 1,
+        "stream": 1,
+        "async": 1
+      },
+      "fields": {
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f31_with_raw_response.py",
+      "expected": 1,
+      "found": 0,
+      "missed": [
+        [
+          9,
+          "openai.chat.completions.create"
+        ]
+      ],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f32_chat_alias.py",
+      "expected": 1,
+      "found": 0,
+      "missed": [
+        [
+          9,
+          "openai.chat.completions.create"
+        ]
+      ],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f33_completions_alias.py",
+      "expected": 1,
+      "found": 0,
+      "missed": [
+        [
+          10,
+          "openai.chat.completions.create"
+        ]
+      ],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    },
+    {
+      "fixture": "f34_responses_api.py",
+      "expected": 1,
+      "found": 0,
+      "missed": [
+        [
+          9,
+          "openai.responses.create"
+        ]
+      ],
+      "false_positives": [],
+      "attr_correct": {
+        "model": 0,
+        "stream": 0,
+        "async": 0
+      },
+      "fields": {
+        "tp": 0,
+        "expected": 0,
+        "reported": 0
+      },
+      "clients": {
+        "expected": 1,
+        "found": 1,
+        "false_positives": 0
+      },
+      "wrappers": {
+        "expected": 0,
+        "found": 0,
+        "false_positives": 0
+      }
+    }
+  ],
+  "summary": {
+    "fixtures": 34,
+    "call_sites_expected": 32,
+    "call_sites_found": 28,
+    "call_sites_missed": 4,
+    "call_sites_false_positives": 0,
+    "attributes_correct_on_found": {
+      "model": 28,
+      "stream": 28,
+      "async": 28
+    },
+    "fields_true_positive": 35,
+    "fields_expected_on_found": 35,
+    "fields_reported_on_found": 35,
+    "clients": {
+      "expected": 28,
+      "found": 28,
+      "false_positives": 0
+    },
+    "wrappers": {
+      "expected": 4,
+      "found": 4,
+      "false_positives": 0
+    }
+  }
+}
