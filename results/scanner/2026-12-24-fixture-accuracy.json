@@ -1,7 +1,7 @@
 {
   "study": "scanner",
   "script": "scripts/scanner_accuracy.py",
-  "git_commit": "0ce3722-dirty",
+  "git_commit": "132eda6",
   "date": "2026-12-24",
   "models": [],
   "provider": "none",
@@ -13,7 +13,7 @@
   "frozen": false,
   "held_out": false,
   "cost_usd": 0.0,
-  "note": "Inputs are 34 hand-written fixture files (f31-f34 from reviewer probes) under tests/fixtures/scanner/, labelled by hand before the scanner was written. Same author wrote fixtures and scanner.",
+  "note": "Inputs are 34 hand-written fixture files under tests/fixtures/scanner/. f01-f30 were labelled by hand before the scanner was written, by the scanner's author. f31-f34 come from an independent reviewer's probes, labelled before the scanner was changed.",
   "rows": [
     {
       "fixture": "f01_direct_client.py",
@@ -828,23 +828,18 @@
     {
       "fixture": "f31_with_raw_response.py",
       "expected": 1,
-      "found": 0,
-      "missed": [
-        [
-          9,
-          "openai.chat.completions.create"
-        ]
-      ],
+      "found": 1,
+      "missed": [],
       "false_positives": [],
       "attr_correct": {
-        "model": 0,
-        "stream": 0,
-        "async": 0
+        "model": 1,
+        "stream": 1,
+        "async": 1
       },
       "fields": {
-        "tp": 0,
-        "expected": 0,
-        "reported": 0
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
       },
       "clients": {
         "expected": 1,
@@ -860,23 +855,18 @@
     {
       "fixture": "f32_chat_alias.py",
       "expected": 1,
-      "found": 0,
-      "missed": [
-        [
-          9,
-          "openai.chat.completions.create"
-        ]
-      ],
+      "found": 1,
+      "missed": [],
       "false_positives": [],
       "attr_correct": {
-        "model": 0,
-        "stream": 0,
-        "async": 0
+        "model": 1,
+        "stream": 1,
+        "async": 1
       },
       "fields": {
-        "tp": 0,
-        "expected": 0,
-        "reported": 0
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
       },
       "clients": {
         "expected": 1,
@@ -892,23 +882,18 @@
     {
       "fixture": "f33_completions_alias.py",
       "expected": 1,
-      "found": 0,
-      "missed": [
-        [
-          10,
-          "openai.chat.completions.create"
-        ]
-      ],
+      "found": 1,
+      "missed": [],
       "false_positives": [],
       "attr_correct": {
-        "model": 0,
-        "stream": 0,
-        "async": 0
+        "model": 1,
+        "stream": 1,
+        "async": 1
       },
       "fields": {
-        "tp": 0,
-        "expected": 0,
-        "reported": 0
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
       },
       "clients": {
         "expected": 1,
@@ -924,23 +909,18 @@
     {
       "fixture": "f34_responses_api.py",
       "expected": 1,
-      "found": 0,
-      "missed": [
-        [
-          9,
-          "openai.responses.create"
-        ]
-      ],
+      "found": 1,
+      "missed": [],
       "false_positives": [],
       "attr_correct": {
-        "model": 0,
-        "stream": 0,
-        "async": 0
+        "model": 1,
+        "stream": 1,
+        "async": 1
       },
       "fields": {
-        "tp": 0,
-        "expected": 0,
-        "reported": 0
+        "tp": 1,
+        "expected": 1,
+        "reported": 1
       },
       "clients": {
         "expected": 1,
@@ -957,17 +937,17 @@
   "summary": {
     "fixtures": 34,
     "call_sites_expected": 32,
-    "call_sites_found": 28,
-    "call_sites_missed": 4,
+    "call_sites_found": 32,
+    "call_sites_missed": 0,
     "call_sites_false_positives": 0,
     "attributes_correct_on_found": {
-      "model": 28,
-      "stream": 28,
-      "async": 28
+      "model": 32,
+      "stream": 32,
+      "async": 32
     },
-    "fields_true_positive": 35,
-    "fields_expected_on_found": 35,
-    "fields_reported_on_found": 35,
+    "fields_true_positive": 39,
+    "fields_expected_on_found": 39,
+    "fields_reported_on_found": 39,
     "clients": {
       "expected": 28,
       "found": 28,
