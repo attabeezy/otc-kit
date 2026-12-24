@@ -37,13 +37,13 @@ included: Anthropic $1.91, OpenRouter $0.60 (`ledger.csv`).
     git clone <url> && cd otc-kit
     uv sync
     uv run o2c demo            # offline, no API key: scan, rules diff, scanner score, saved sweep
-    uv run pytest -q           # 71 tests; 4 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
+    uv run pytest -q           # 82 tests; 4 need the ibn-llm clone at ../_subjects/ibn-llm and skip without it
 
 On your own code:
 
     uv run o2c scan path/to/repo
     uv run o2c plan path/to/repo --out MIGRATION.md     # auto / assist / stop per call site
-    uv run o2c plan path/to/repo --apply                # auto edits only; refuses on main/master
+    uv run o2c plan path/to/repo --apply                # writes only complete files; refuses on main/master
     uv run o2c results runs/<sweep> --pair A:B --out RESULTS.md
 
 Live runs cost money. Copy `.env.example` to `.env` and add keys, then run for example
@@ -127,3 +127,4 @@ How this differs from Anthropic's tools:
   and patches of the migration branches against `f425ea5`.
 - `docs/PRIOR_ART.md`, `docs/RECORD_FORMAT.md`.
 - `ledger.csv`: every dollar spent producing these results.
+- `LICENSE`: MIT.
