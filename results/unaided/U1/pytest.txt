@@ -1,0 +1,15 @@
+scripts/run_g3.py:1007: RuntimeError
+----------------------------- Captured stdout call -----------------------------
+G3 runner - output: /tmp/pytest-of-[REDACTED:user]/pytest-195/test_manifest_records_runner_a0
+
+[1/7] Validating frozen inputs...
+  OK  FlowConflict-Ryu.xlsx (50 rows)
+  OK  FlowConflict-ONOS.csv (74 rows)
+=========================== short test summary info ============================
+FAILED tests/test_benchmark_audit.py::test_historical_audit_retains_source_row_identity_and_labels
+FAILED tests/test_conflict_regression.py::test_every_frozen_pair_has_an_explicit_outcome[ODL]
+FAILED tests/test_dataset.py::test_load_flow_conflict[ODL] - ValueError: Froz...
+FAILED tests/test_reproduction.py::test_preflight_accepts_pinned_inputs - run...
+FAILED tests/test_reproduction.py::test_g3_programmatic_run_writes_complete_evidence
+FAILED tests/test_reproduction.py::test_manifest_records_runner_and_input_provenance
+6 failed, 221 passed in 28.50s
