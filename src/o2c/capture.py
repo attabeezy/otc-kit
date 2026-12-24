@@ -28,7 +28,7 @@ from o2c.provenance import utc_now
 
 RECORD_VERSION = 1
 
-# Same patterns as _shared/TRACE_FORMAT.md.
+# Redaction patterns for API keys and tokens.
 _REDACTIONS = [
     ("anthropic_key", re.compile(r"sk-ant-[A-Za-z0-9_-]+")),
     ("openrouter_key", re.compile(r"sk-or-[A-Za-z0-9_-]+")),

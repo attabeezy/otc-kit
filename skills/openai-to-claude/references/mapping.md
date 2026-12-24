@@ -5,7 +5,7 @@ Scope: Python, `openai` SDK `chat.completions.create` (direct, via OpenRouter, o
 `claude-haiku-5-5`, `claude-sonnet-5-5`.
 
 Every row names its source. Where the spec's mapping table (openai-to-claude-kit.md sec. 5)
-disagrees with DECISIONS.md, DECISIONS.md wins and the row says so.
+disagrees with the project decision log (D), D wins and the row says so.
 
 ## Sources
 
@@ -19,7 +19,7 @@ disagrees with DECISIONS.md, DECISIONS.md wins and the row says so.
 | P | claude-api skill 2.1.353, `shared/prompt-caching.md` |
 | U | claude-api skill 2.1.353, `python/claude-api/sdk-upgrade.md` |
 | K | claude-api skill 2.1.353, `SKILL.md` (model table, thinking table) |
-| D | `DECISIONS.md` (lead, 2026-12-23) |
+| D | Project decision log, 2026-12-23 (verified model facts and corrections; not part of this repository) |
 | V | Local check of installed packages: `anthropic` 2.25.0 `Messages.create` signature; `openai` 3.76.1 type definitions (`types/chat/chat_completion.py`, `types/completion_usage.py`) |
 
 ## Request side
@@ -31,7 +31,7 @@ disagrees with DECISIONS.md, DECISIONS.md wins and the row says so.
 | 3 | `model="anthropic/claude-haiku-4.5"` (OpenRouter slug) | `model="claude-haiku-4-5"`; `claude-haiku-5-5`, `claude-sonnet-5-5`. Exact IDs, no date suffix | OpenRouter slugs use dots and a vendor prefix; native IDs use dashes. A wrong ID is a 404 `NotFoundError` | K (Current Models), D (Verified facts) |
 | 4 | `{"role": "system", "content": ...}` or `{"role": "developer", "content": ...}` inside `messages` | Top-level `system=` string or list of text blocks | `developer` is OpenAI's newer name for the system-level role (`ChatCompletionDeveloperMessageParam`); the Messages API has no `developer` role (roles are `user` and `assistant`, plus mid-conversation `system` as below). Several leading system or developer messages must be merged in order (the rules join them with blank lines). A `role: "system"` entry inside `messages` is accepted only mid-conversation, on listed models (Haiku 5.5 and Sonnet 5.5 yes; Haiku 4.5 is not listed), never as `messages[0]` | R (System Prompts; Mid-conversation system messages), V (`openai` `types/chat/chat_completion_developer_message_param.py`) |
 | 5 | `max_tokens` optional (`max_completion_tokens` on newer OpenAI models) | `max_tokens` is a required argument | On Haiku 5.5 and Sonnet 5.5 thinking is on by default and counts toward `max_tokens`; a cap sized for the answer alone can end with `stop_reason: "max_tokens"` after a thinking block and before any text. ibn-llm uses 512. Spec row "low limits truncate" is correct and sharper than stated | V (signature), M (Haiku 5.5: Thinking is on by default), D (correction 1) |
-| 6 | `temperature`, `top_p` | Omit. Haiku 4.5 accepts them on API version 2023-06-01. Haiku 5.5 and Sonnet 5.5 return 400 for non-default values. All models return 400 on API version 2026-10-21. `anthropic` 2.x `messages.create` has no `temperature`/`top_p`/`top_k` parameters at all (passing one is a `TypeError`); only `extra_body` can still send them | A `temperature=0` "for determinism" disappears; parity runs must expect more variation. Spec row says "restricted on some current models"; DECISIONS correction 2 and the SDK signature make it stricter | M (Haiku 5.5 breaking change 2), U (sampling parameters), V, D (correction 2) |
+| 6 | `temperature`, `top_p` | Omit. Haiku 4.5 accepts them on API version 2023-06-01. Haiku 5.5 and Sonnet 5.5 return 400 for non-default values. All models return 400 on API version 2026-10-21. `anthropic` 2.x `messages.create` has no `temperature`/`top_p`/`top_k` parameters at all (passing one is a `TypeError`); only `extra_body` can still send them | A `temperature=0` "for determinism" disappears; parity runs must expect more variation. Spec row says "restricted on some current models"; the decision log (D, correction 2) and the SDK signature make it stricter | M (Haiku 5.5 breaking change 2), U (sampling parameters), V, D (correction 2) |
 | 7 | `stop=[...]` | `stop_sequences=[...]` | `stop_reason` becomes `"stop_sequence"` and `stop_sequence` holds the match | V, R (Stop Reasons) |
 | 8 | `n > 1` | No equivalent | Stop and ask. Code that reads `choices[1:]` has no target | V (no `n` parameter) |
 | 9 | `logprobs`, `top_logprobs`, `logit_bias` | No equivalent | Stop and ask if behaviour depends on them | V (no such parameters) |

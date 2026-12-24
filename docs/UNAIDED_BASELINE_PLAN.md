@@ -1,6 +1,7 @@
 # Plan: Claude Code unaided baseline (spec risk 2)
 
-Status: plan only. Nothing here has been run. Needs the lead's approval before any live call.
+Status: approved by the repository owner on 2026-12-24, with a $2.09 hard stop. Results are
+recorded under `results/unaided/` once run.
 
 ## Question
 

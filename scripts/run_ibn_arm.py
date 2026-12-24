@@ -4,7 +4,7 @@ Offline replay (default; no key, no network):
     uv run python scripts/run_ibn_arm.py --arm N2_new_code_haiku45 --clone <ibn-llm clone> \
         --replay runs/<sweep>/N2_new_code_haiku45.jsonl
 
-Live (costs money; only with the lead's go-ahead):
+Live (costs money; only after approval):
     uv run python scripts/run_ibn_arm.py --arm N1_old_route_haiku45 --clone <clone> --limit 5 --live
 
 Live mode loads .env here (never at import), checks the ledger cap against the cost estimate

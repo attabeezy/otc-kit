@@ -1,4 +1,4 @@
-"""Run metadata for result files (see _shared/RESULTS_FORMAT.md)."""
+"""Run metadata for result files: commit, date and similar provenance fields."""
 
 from __future__ import annotations
 

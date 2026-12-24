@@ -1,7 +1,7 @@
 # Capture record format (version 1)
 
 `o2c.capture` writes one JSON object per line: one line per input item, per arm, per repetition.
-Records are redacted before they are written (same patterns as `_shared/TRACE_FORMAT.md`: Anthropic,
+Records are redacted before they are written (patterns in `src/o2c/capture.py`: Anthropic,
 OpenRouter, OpenAI and GitHub keys, email addresses, the home path prefix). `api_key`,
 `extra_headers` and `timeout` are dropped from requests before hashing and writing.
 

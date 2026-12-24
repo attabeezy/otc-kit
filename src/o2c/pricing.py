@@ -1,7 +1,7 @@
 """Price table (USD per million tokens) and cost from usage.
 
-Sources: DECISIONS.md "Verified facts" (claude-api skill model table cached 2026-11-03; OpenRouter
-models API checked 2026-12-23) and the lead's brief for openai/gpt-4.1-nano.
+Sources: the claude-api skill's model table (cached 2026-11-03) for Claude models, and the
+OpenRouter models API (checked 2026-12-23) for OpenRouter models, including openai/gpt-4.1-nano.
 Claude cache reads are billed at 0.1x input and 5-minute cache writes at 1.25x input.
 Claude Haiku 5.5 has a second rate card ($0.50 / $2.50) for prompts over 100K tokens.
 """

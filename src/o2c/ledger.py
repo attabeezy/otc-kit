@@ -1,6 +1,6 @@
-"""Spend ledger (format: _shared/LEDGER.md) with per-provider caps.
+"""Spend ledger (ledger.csv) with per-provider caps.
 
-Caps for this project (SUPER_PROMPT budget table):
+Caps for this project (its approved budget):
 - anthropic: $4.00
 - openrouter: $5.50 in total, of which $1.50 for the ibn-llm old-route baseline (Claude models via
   OpenRouter, model IDs starting "anthropic/") and $3.00 for OpenAI source-model runs (model IDs
