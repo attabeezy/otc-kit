@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib.util
+import inspect
 import json
 import subprocess
 import sys
@@ -109,6 +110,24 @@ ARMS: dict[str, Arm] = {
             "anthropic",
             "claude-haiku-5-5",
             "New code, current Haiku: isolates the model change (N2 vs N3)",
+        ),
+        Arm(
+            "U0_unaided_haiku45",
+            "native",
+            "HEAD",
+            "new",
+            "anthropic",
+            "claude-haiku-4-5",
+            "Unaided baseline: Claude Code's own migration (no Skill), Haiku 4.5, compare with N2",
+        ),
+        Arm(
+            "U1_skill_haiku45",
+            "native",
+            "HEAD",
+            "new",
+            "anthropic",
+            "claude-haiku-4-5",
+            "Unaided baseline: Claude Code's migration with the Skill, Haiku 4.5, compare with N2",
         ),
     ]
 }
@@ -206,6 +225,7 @@ def run_arm(
     anthropic.Anthropic for new code): live_factory() or replay_factory().
     """
     target = (module.openai, "OpenAI") if arm.code == "old" else (module.anthropic, "Anthropic")
+    takes_model = "model" in inspect.signature(module.translate_intent).parameters
     n = 0
     spent = 0.0
     items = list(items)
@@ -219,7 +239,7 @@ def run_arm(
                     break
 
                 def call(item: dict = item) -> Any:
-                    if arm.code == "old":
+                    if arm.code == "old" or not takes_model:
                         return module.translate_intent(
                             item["intent"], controller=item["controller"]
                         )

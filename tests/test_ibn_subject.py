@@ -32,7 +32,7 @@ needs_clone = pytest.mark.skipif(not (CLONE / ".git").exists(), reason="ibn-llm 
 
 
 def test_arms_definition():
-    assert len(ARMS) == 6
+    assert len(ARMS) == 8  # 6 sweep arms + 2 unaided-baseline arms
     assert {a.case for a in ARMS.values()} == {"vendor", "native"}
     v2, n3 = ARMS["V2_haiku55_native"], ARMS["N3_new_code_haiku55"]
     assert (v2.ref, v2.model, v2.code) == (n3.ref, n3.model, n3.code)

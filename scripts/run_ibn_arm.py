@@ -39,6 +39,13 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--arm", required=True, choices=sorted(ARMS))
     p.add_argument("--clone", required=True, type=Path)
+    p.add_argument(
+        "--code-repo",
+        type=Path,
+        default=None,
+        help="repo to take intent_parser.py from at the arm's ref (default: --clone); "
+        "the grader always comes from --clone",
+    )
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--limit", type=int, default=None, help="first N items (pilot)")
     p.add_argument("--headline-only", action="store_true")
@@ -72,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         items = items[: args.limit]
     sweep = args.sweep_id or f"ibn-{utc_now():%Y%m%d-%H%M%S}"
     out = args.out or REPO_ROOT / "runs" / sweep / f"{arm.arm_id}.jsonl"
-    module = load_subject_module(args.clone, arm.ref)
+    module = load_subject_module(args.code_repo or args.clone, arm.ref)
     grade = load_grader(args.clone)
 
     if args.replay:
