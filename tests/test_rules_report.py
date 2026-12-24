@@ -264,3 +264,39 @@ def test_developer_role_and_metadata():
     assert 'system="\\n\\n".join([SYS, "b"])' in out
     assert '"role": "developer"' not in out
     assert 'metadata={"user_id": "u"}' in out
+
+
+def test_apply_leaves_files_with_open_assist_items():
+    """Reviewer probe: --apply wrote a file whose finish_reason/total_tokens reads then crashed."""
+    src = (REPOS / "partial" / "w.py").read_text()
+    plan = plan_source(src, "w.py", target_model="claude-haiku-4-5")
+    assert plan.appliable and plan.sites[0].status == "needs_assist"
+    assert apply_source(src, plan) == src
+    assert "messages.create" in apply_source(src, plan, allow_partial=True)
+
+
+def test_cli_apply_refuses_partial_files(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    (repo / "w.py").write_text((REPOS / "partial" / "w.py").read_text())
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_w.py").write_text("from w import run\n\n\ndef test_x():\n    run\n")
+    git = ["git", "-C", str(repo)]
+    subprocess.run([*git, "init", "-q", "-b", "work"], check=True)
+    cmd = [
+        sys.executable,
+        "-m",
+        "o2c.cli",
+        "plan",
+        str(repo),
+        "--target-model",
+        "claude-haiku-4-5",
+        "--apply",
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stderr
+    assert "skipped w.py: 2 assist items open" in r.stdout
+    assert "chat.completions" in (repo / "w.py").read_text()
+    r = subprocess.run([*cmd, "--allow-partial"], capture_output=True, text=True, check=False)
+    assert "assist items remain" in r.stdout
+    assert "messages.create" in (repo / "w.py").read_text()

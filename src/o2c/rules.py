@@ -11,8 +11,8 @@ For every call site and client the scanner finds, the rules sort the work into t
 
 Each action cites its row in skills/openai-to-claude/references/mapping.md. Edits work on byte
 offsets from the ast, so code the rules do not touch keeps its formatting and comments.
-`apply_source` applies auto edits only to a file with no stop actions whose clients all convert;
-assist actions remain open and are listed in MIGRATION.md.
+`apply_source` changes a file only when it has no stop item, every client in it converts and (unless
+`allow_partial`) no assist item is open, so the written file is complete for the rules' scope.
 """
 
 from __future__ import annotations
@@ -701,9 +701,16 @@ def apply_edits(source: str, edits: list[Edit]) -> str:
     return data.decode("utf-8")
 
 
-def apply_source(source: str, plan: FilePlan) -> str:
-    """Apply every auto edit in the file, or none unless plan.appliable."""
+def apply_source(source: str, plan: FilePlan, allow_partial: bool = False) -> str:
+    """Apply every auto edit in the file, or none.
+
+    Edits are applied only when plan.appliable (no stop item, every client converts). Unless
+    allow_partial is set, every call site must also be fully mechanical: a file with an open
+    assist item is left unchanged, because a half-converted call fails at runtime.
+    """
     if not plan.appliable:
+        return source
+    if not allow_partial and any(s.status != "auto" for s in plan.sites):
         return source
     edits = [e for a in plan.all_actions() if a.kind == "auto" for e in a.edits]
     out = apply_edits(source, edits)

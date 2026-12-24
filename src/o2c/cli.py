@@ -121,15 +121,26 @@ def _cmd_plan(args: argparse.Namespace) -> int:
             return 2
         for fp in plans:
             if not fp.appliable:
-                print(f"skipped {fp.file}: blocked or client not converted")
+                print(f"skipped {fp.file}: a stop item, or a client the rules cannot convert")
+                continue
+            open_items = sum(a.kind == "assist" for a in fp.all_actions())
+            if open_items and not args.allow_partial:
+                print(
+                    f"skipped {fp.file}: {open_items} assist items open (see MIGRATION.md; "
+                    "--allow-partial writes the auto edits anyway)"
+                )
                 continue
             path = root / fp.file
             src = path.read_text(encoding="utf-8")
-            out = apply_source(src, fp)
+            out = apply_source(src, fp, allow_partial=args.allow_partial)
             if out != src:
                 path.write_text(out, encoding="utf-8")
-                open_items = sum(a.kind == "assist" for a in fp.all_actions())
-                print(f"applied auto edits to {fp.file}; {open_items} assist items remain")
+                note = (
+                    f"; {open_items} assist items remain, the file will not run until they are done"
+                    if open_items
+                    else ""
+                )
+                print(f"applied auto edits to {fp.file}{note}")
     return 0
 
 
@@ -175,6 +186,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_plan.add_argument(
         "--apply", action="store_true", help="Apply auto edits in place (refuses on main/master)"
+    )
+    p_plan.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="With --apply, also write files that still have assist items (they will not run)",
     )
     p_res = sub.add_parser("results", help="Write RESULTS.md from a directory of run records.")
     p_res.add_argument("run_dir")
