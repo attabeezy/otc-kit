@@ -29,10 +29,10 @@ is planned in `docs/UNAIDED_BASELINE_PLAN.md`.
      items separately, not in the headline.
 3. **Plan.** Run `o2c plan <repo> --out MIGRATION.md`. Every call site gets three kinds of action,
    each citing a row in `references/mapping.md`:
-   - `auto`: one right answer — client, method, model ID, literal system message, dropped or renamed
-     parameters, the text-block join, usage field names.
-   - `assist`: judgement needed — `response_format`, tools, streaming, a dynamic model, LiteLLM, a
-     response that leaves the function. You make these decisions with the mapping reference, and
+   - `auto`: one right answer (client, method, model ID, literal system message, dropped or renamed
+     parameters, the text-block join, usage field names).
+   - `assist`: judgement needed (`response_format`, tools, streaming, a dynamic model, LiteLLM, a
+     response that leaves the function). You make these decisions with the mapping reference, and
      write each one into the plan.
    - `stop`: see "Stop and ask" below.
 

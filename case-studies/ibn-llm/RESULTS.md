@@ -23,8 +23,8 @@ Same model (Haiku 4.5), same prompt, same `max_tokens`:
 
 ibn-llm strips fences before parsing, so parse success stayed at 202 of 202 per rep for both arms,
 and correctness showed no detectable change. Code that called `json.loads` on the raw text would
-have failed on about 91% of calls after the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano returned no fenced replies. The Skill now
-says to keep fence stripping (mapping rows 11 and 29).
+have failed on about 91% of calls after the migration. Haiku 5.5, Sonnet 5.5 and gpt-4.1-nano
+returned no fenced replies. The Skill now says to keep fence stripping (mapping rows 11 and 29).
 
 ## Headline: correctness on the 178 headline items (per rep, out of 178)
 
@@ -48,6 +48,9 @@ What the table shows:
   and 512 would truncate Haiku 5.5 (its largest reply was 822 output tokens), so the settings
   cannot be held fixed.
 - **Vendor case.** gpt-4.1-nano is right on 49.1% of items, Haiku 5.5 on 72.5%, Sonnet 5.5 on 78.5%.
+  Sonnet 5.5's 2 parse failures (ryu-044, reps 1 and 2) were prose replies explaining that it
+  could only return one JSON object for a two-part intent. Their `stop_reason` was `end_turn`, so
+  they count as parse failures, not refusals.
 - **Truncation, refusals, call errors.** None, in any arm or rep.
 
 The 24 excluded items (gold fails the parser's own schema, or the intent leaks into the prompt)

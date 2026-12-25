@@ -22,16 +22,19 @@ The subject is ibn-llm, an intent-to-flow-rule parser. Two points matter for rea
 | Model change plus the settings it requires. N3: migrated code, newer model, `max_tokens` 512 to 4096, effort low | `claude-haiku-5-5`, effort low | 178 x 3 | Correct 72.5% (130, 128 and 129 of 178) | `case-studies/ibn-llm/RESULTS.md` |
 | OpenAI case. V1: test branch, OpenRouter. V2 = N3. V3: migrated code, native API | V1 `openai/gpt-4.1-nano`, V2 `claude-haiku-5-5` (effort low), V3 `claude-sonnet-5-5` (effort low) | 178 x 3 | Correct: V1 49.1%, V2 72.5%, V3 78.5% | `case-studies/ibn-llm/RESULTS.md` |
 | Disagreement review: 30-item sample, 4 arm pairs, by the builder agent (not a human) | as above | rep 0 | N1 vs N2: 6 differ, none caused by the migration. Evaluator wrong on 0 to 2 items per pair, 2 more uncertain | `case-studies/ibn-llm/review/verdicts.json` |
-| Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them (one change later approved by the repository owner). The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
+| Rules (`o2c plan`) on ibn-llm `f425ea5` | none (offline) | 3 call sites | 1 needs judgement (`response_format`); 2 stop because no test covers them (one resolved by adding tests, the other approved by the repository owner). The mechanical edits match the hand migration | `case-studies/ibn-llm/MIGRATION.md` |
 | Scanner on ibn-llm `f425ea5`, checked against a text search | none (offline) | 1 | 3 of 3 call sites, 0 false positives. The spec named 2; the third is `src/verify_llm_access.py` | `results/scanner/ibn-llm-scan.md` |
 | Scanner on agentdataset `639999e` (scan only, not migrated) | none (offline) | 1 | 3 of 3 `litellm.completion` call sites, 0 false positives | `results/scanner/agentdataset-scan.md` |
-| Claude Code unaided (U0) vs with the Skill (U1), Sonnet 5.5, ibn-llm `f425ea5` | `claude-sonnet-5-5`; behaviour arms `claude-haiku-4-5` | 1 session each; 30 items x 1 rep | Checklist 14.0 vs 15.5 of 17. Both migrated all 3 call sites with suites at baseline; U1 added a refusal check and block-type reads; neither handled truncation or stopped on untested code. Requests identical to N2 on 30 of 30 items. Cost $0.1975 vs $0.2410 | `results/unaided/README.md` |
-| Scanner on 34 hand-written fixtures (30 by the scanner's author, 4 from an independent reviewer) | none (offline) | 1 | 32 of 32 call sites, 0 false positives; 28 of 28 clients; 39 of 39 response fields. Before the fix for the reviewer's 4: 28 of 32 | `results/scanner/fixture-accuracy.md` |
+| Claude Code unaided (U0) vs with the Skill (U1), Sonnet 5.5, ibn-llm `f425ea5`; checklist scored by the builder agent, not a human | `claude-sonnet-5-5`; behaviour arms `claude-haiku-4-5` | 1 session each; 30 items x 1 rep | Checklist 14.0 vs 15.5 of 17. Both migrated all 3 call sites with suites at baseline; U1 added a refusal check and block-type reads; neither handled truncation or stopped on untested code. Requests identical to N2 on 30 of 30 items. Cost $0.1975 vs $0.2410 | `results/unaided/README.md` |
+| Scanner on 34 hand-written fixtures (30 by the scanner's author, 4 from an independent reviewer) | none (offline) | 1 | 32 of 32 call sites, 0 false positives; 28 of 28 clients; 39 of 39 response fields. Before the fix for the reviewer's 4: 28 of 32 (`results/scanner/fixture-accuracy-before-fix.md`) | `results/scanner/fixture-accuracy.md` |
 
 Sources: `results/ibn-llm/2026-12-23-sweep.json`, produced by `scripts/sweep_report.py` from
 records written by `scripts/run_ibn_arm.py`, and the scanner JSON in `results/scanner/`, produced
-by `scripts/scanner_accuracy.py` and `scripts/scan_subject.py`. Spend for all live runs, pilot
-included: Anthropic $1.91, OpenRouter $0.60 (`ledger.csv`).
+by `scripts/scanner_accuracy.py` and `scripts/scan_subject.py`. Spend for all live runs, from
+`ledger.csv` via `scripts/spend_summary.py`:
+
+- Anthropic $2.4041 of the $4.00 cap: pilot $0.0174, sweep $1.8944, unaided baseline $0.4924.
+- OpenRouter $0.5954 of $5.50: pilot $0.0050, sweep $0.5904.
 
 ## Quick start
 
@@ -70,12 +73,16 @@ The script checks the ledger caps before the first call, stops at `--stop-usd`, 
 - **capture.py.** Loads the subject's own module at a git ref and swaps the client class it builds
   for a recording client, so the code is measured unmodified. Replay serves saved responses with
   no network.
+  - Capture currently runs through a per-subject adapter: `src/o2c/subjects/ibn_llm.py` (which
+    function to call, the arms, the grader) and `scripts/run_ibn_arm.py`. A new subject needs its
+    own adapter.
 - **parity.py and report.py.** Compute the metrics per arm and write the reports.
 - **ledger.py.** Enforces per-provider spending caps.
 - **The arms.** N2 isolates the code change from N1. N3 changes the model plus the settings it
   requires (`max_tokens`, effort), compared with N2.
 - **The Skill** (`skills/openai-to-claude/`) holds the workflow, a 31-row mapping in which every
-  row is cited to the claude-api skill, and the stop-and-ask conditions.
+  row names its source, and the stop-and-ask conditions. Most sources are the claude-api skill;
+  others are the installed SDKs' signatures and OpenRouter's API reference.
 
 How this differs from Anthropic's tools:
 
@@ -114,10 +121,13 @@ How this differs from Anthropic's tools:
     tests and review.
   - `--allow-partial` also writes files with open assist items. Those files will not run until the
     assist items are done.
-  - On ibn-llm the rules stopped on two call sites that had no test. The stop fired on
-    src/verify_llm_access.py (no test covers it). The repository owner reviewed and approved the
-    change on 2026-12-24.
-- **Unaided baseline is n = 1.** One Claude Code session per condition (`results/unaided/`).
+  - On ibn-llm the rules stopped on the two call sites that had no test.
+    - `src/conflict/legacy/parse_rule.py` (`_parse_via_llm`): resolved by adding 4 offline tests
+      before the change.
+    - `src/verify_llm_access.py`: changed without a test. The repository owner reviewed and
+      approved the change on 2026-12-24.
+- **Unaided baseline is n = 1.** One Claude Code session per condition (`results/unaided/`). The
+  checklist was scored by the builder agent, not a human.
   - Claude Code alone did the mechanical migration about as well as with the Skill.
   - The Skill added the refusal and block-type checks.
   - Neither session followed the stop rule for untested code.

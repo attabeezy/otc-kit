@@ -51,11 +51,11 @@ That leaves 178 headline items.
    `src/verify_llm_access.py`. A text search confirmed 3 of 3.
 2. **Plan** (`src/o2c/rules.py`, `o2c plan`). Each call site gets three kinds of action, each citing
    a row of `skills/openai-to-claude/references/mapping.md`:
-   - `auto`: the edit has one right answer — rename the method, map `anthropic/claude-haiku-4.5`
-     to `claude-haiku-4-5`, move a literal system message to `system=`, join text blocks.
-   - `assist`: judgement is needed — `response_format`, tools, streaming.
-   - `stop`: the spec says to stop and ask — no equivalent parameter, or no test covering the
-     changed path.
+   - `auto`: the edit has one right answer (rename the method, map `anthropic/claude-haiku-4.5`
+     to `claude-haiku-4-5`, move a literal system message to `system=`, join text blocks).
+   - `assist`: judgement is needed (`response_format`, tools, streaming).
+   - `stop`: the spec says to stop and ask (no equivalent parameter, or no test covering the
+     changed path).
 
    The output for ibn-llm is `case-studies/ibn-llm/MIGRATION.md`.
 3. **Apply.** The migration was done on a branch, one call site per commit, and is exported as
@@ -102,7 +102,9 @@ per arm show how much a score moves on its own.
   - The character-based estimate had been wrong in both directions: input 261 estimated vs 352
     measured, output 66 vs 117.
   - The sweeps were approved on the measured projection.
-- Total spend: Anthropic $1.91, OpenRouter $0.60.
+- Total spend, from `ledger.csv` via `scripts/spend_summary.py`:
+  - Anthropic $2.4041 of the $4.00 cap: pilot $0.0174, sweep $1.8944, unaided baseline $0.4924.
+  - OpenRouter $0.5954 of $5.50: pilot $0.0050, sweep $0.5904.
 
 ## 6. What the sweeps showed
 
@@ -150,7 +152,7 @@ agent did it, which is labelled everywhere as agent review, not human review.
   - ONOS IPv6 rules count as correct only on an exact match.
   - One rule without the OpenFlow `eth_type` prerequisite was accepted.
 
-## 8. A failure found and fixed (two, in fact)
+## 8. Failures found and fixed
 
 **The rules produced wrong code that was still valid Python.** When the rules were first run over
 the first 30 scanner fixtures, two edits were wrong, and a syntax check would not have caught either:
@@ -182,6 +184,18 @@ Tests `test_module_level_default_client_is_assist` and
   and the old ones are kept under `previous`.
 - **Lesson.** Check platform claims against documentation before overruling an evaluator.
 
+**The cost cross-check was wrong, because the price table was.**
+
+- **Symptom.** In the unaided baseline, pricing each Claude Code session's token counts gave about
+  25% more than Claude Code reported ($0.2472 against $0.1975, and $0.2990 against $0.2410). The
+  first write-up called the gap unexplained.
+- **Cause.** The release check found it: `src/o2c/pricing.py` billed cache reads at 0.1x input for
+  every model. Sonnet 5.5 cache reads are $0.10 per MTok, not $0.20.
+- **Fix.** The price table now has a per-model cache-read price. A test reproduces both of Claude
+  Code's figures exactly. The sweeps had no cache reads, so their costs did not change.
+- **Lesson.** A consistent ratio between two cost figures points at a rate, so check the rate
+  table first.
+
 Smaller fixes:
 
 - **Replay built real clients.** Replay mode first constructed real SDK clients, which can need
@@ -191,7 +205,30 @@ Smaller fixes:
 - **dotenv stub leaked.** The `dotenv` stub stayed in `sys.modules` after import; it is now a
   context manager.
 
-## 9. Trade-offs
+## 9. The unaided baseline
+
+Does the Skill help Claude Code, or does Claude Code do this migration well on its own? To find
+out, the same prompt was run twice on a fresh `git archive` of ibn-llm with Sonnet 5.5, once
+without the Skill (U0) and once with it (U1). A 17-item checklist was committed before either
+session ran, and was scored by the builder agent (`results/unaided/README.md`).
+
+- **Mechanical migration.** Both sessions moved all 3 call sites, including the one the spec
+  missed, and found the old-key check. Both handled `response_format` deliberately, kept fence
+  stripping, and kept the tests at baseline.
+- **Skill additions.** U1 added a `refusal` check with a test, read text by block type everywhere,
+  and added a test for a thinking block. The score went from 14.0 to 15.5 of 17.
+- **Missed by both.** Neither handled `max_tokens` truncation. Neither stopped or flagged before
+  changing untested code, even though U1 read the Skill's stop rule. U1 skipped the parity
+  measurement because the `o2c` CLI was not installed.
+- **Behaviour.** Both sessions sent requests byte-identical to the hand migration on all 30
+  sampled items. Their differences in correctness are sampling variation.
+- **Cost.** $0.1975 for U0 and $0.2410 for U1.
+
+With n = 1 per condition this is an indication, not a measurement of the Skill's effect. On this
+subject, plain Claude Code already does the mechanical part. Most of what the kit adds is the
+measurement, and that needs the CLI, not just the Skill text.
+
+## 10. Trade-offs
 
 - **ast instead of text search.** ast sees aliases, constants and response fields. It cannot follow
   a response into another function (that is flagged as `response_escapes`) or resolve
@@ -206,7 +243,7 @@ Smaller fixes:
 - **The subject's own evaluator.** It is the project's definition of correct, and using it avoids
   inventing one. Its limits are reported instead of patched.
 
-## 10. Questions to expect
+## 11. Questions to expect
 
 - *Why is N2 needed if you only care about Haiku 5.5?* Without it, a change in the score after the
   migration mixes the code change with the model change. N2 shows no detectable change in
@@ -217,9 +254,11 @@ Smaller fixes:
 - *Why not just use the claude-api skill?* Its `migrate` moves code between Claude models, and does
   not activate on code that imports other AI SDKs. This kit does the provider move and hands later
   model upgrades to `migrate`.
-- *How much do you trust the scanner?* On the 30 fixtures I wrote, 28 of 28 call sites, which is
-  an upper bound. An independent reviewer's 4 probes found 4 misses (raw-response chains, aliased
-  namespaces, the Responses API). They are fixed, and the score is now 32 of 32 on 34 fixtures. 3 of 3 on each of two real repositories, checked against text search. Both
-  repositories are small.
-- *What would you do next?* Run the unaided Claude Code baseline (`docs/UNAIDED_BASELINE_PLAN.md`)
-  to measure what the Skill adds over no help, and migrate a second, larger subject.
+- *How much do you trust the scanner?* On the 30 fixtures the builder agent wrote along with the
+  scanner, 28 of 28 call sites, which is an upper bound.
+  - An independent reviewer's 4 probes found 4 misses (raw-response chains, aliased namespaces, the
+    Responses API). They are fixed, and the score is now 32 of 32 on 34 fixtures.
+  - On each of two real repositories, 3 of 3, checked against text search. Both repositories are
+    small.
+- *What would you do next?* Migrate a second, larger subject. Repeat the unaided baseline with
+  more sessions per condition, and with the `o2c` CLI installed in the subject.
