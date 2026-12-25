@@ -43,3 +43,13 @@ def test_project_ledger_has_valid_header():
     from o2c.ledger import DEFAULT_LEDGER
 
     assert DEFAULT_LEDGER.read_text().splitlines()[0] == ",".join(HEADER)
+
+
+def test_sonnet55_cache_reads_use_their_own_price():
+    """Claude Code's reported costs for the two unaided sessions, from their token counts."""
+    from o2c.pricing import cost_usd
+
+    assert round(cost_usd("claude-sonnet-5-5", 32, 8638, 496912, 24534), 7) == 0.1974702
+    assert round(cost_usd("claude-sonnet-5-5", 30, 9138, 580689, 36583), 7) == 0.2409664
+    # Models without their own cache-read price keep 0.1x input.
+    assert cost_usd("claude-haiku-4-5", 0, 0, 1_000_000, 0) == 0.1
