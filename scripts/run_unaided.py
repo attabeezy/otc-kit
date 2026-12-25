@@ -14,6 +14,7 @@ and one ledger row (cost source: Claude Code's reported total_cost_usd).
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import shutil
@@ -262,6 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     def clean(text: str) -> str:
         if key:
             text = text.replace(key, "[REDACTED:key]")
+        text = text.replace(f"pytest-of-{getpass.getuser()}", "pytest-of-[REDACTED:user]")
         return redact(text.replace(str(args.workdir), "[WORKDIR]"))
 
     def clean_obj(obj):

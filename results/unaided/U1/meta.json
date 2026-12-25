@@ -158,5 +158,8 @@
   "cost_usd": 0.2409664,
   "cost_source": "result_message",
   "uv_lock_diffstat": "uv.lock | 40 ++++------------------------------------\n 1 file changed, 4 insertions(+), 36 deletions(-)",
-  "pytest_tail_last_line": "6 failed, 221 passed in 28.50s"
+  "pytest_tail_last_line": "6 failed, 221 passed in 28.50s",
+  "notes": [
+    "pytest.txt: the local user name in a /tmp/pytest-of-<user>/ path was replaced with [REDACTED:user] after the run (same for U0)."
+  ]
 }

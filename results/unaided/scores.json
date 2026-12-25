@@ -77,9 +77,10 @@
   "cost_usd": {
     "U0_reported": 0.1975,
     "U1_reported": 0.241,
-    "U0_list_price": 0.2472,
-    "U1_list_price": 0.299,
+    "U0_list_price": 0.1975,
+    "U1_list_price": 0.241,
     "arms": 0.0539,
-    "experiment_reported": 0.4924
+    "experiment_reported": 0.4924,
+    "list_price_note": "Recomputed after fixing the Sonnet 5.5 cache-read price in src/o2c/pricing.py ($0.10 per MTok); matches Claude Code exactly. The first cross-check (0.2472 and 0.2990) used 0.1x input for cache reads."
   }
 }

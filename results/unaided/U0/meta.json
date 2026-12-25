@@ -161,8 +161,8 @@
   "pytest_tail_last_line": "6 failed, 219 passed in 26.78s",
   "notes": [
     "transcript.jsonl: the first redaction pass ran on raw JSON lines, and the email pattern matched 't@pytest.fixture' inside 3 escaped strings, breaking 2 lines. Repaired by hand to '\\t@pytest.fixture' (Read output) and '\\n@pytest.fixture' (file content); no other edits. The script now redacts decoded string values.",
-    "Cost cross-check: modelUsage tokens at this kit's list prices for claude-sonnet-5-5 ($2/$10 per MTok, cache read 0.1x, 5-minute write 1.25x) give $0.2472, 25% above Claude Code's reported $0.1975. The ledger row uses the reported figure; budget decisions use the higher one.",
     "The session wrote one helper script to /tmp/claude-1000/migrate.py (Claude Code's temp directory, outside the working directory); the builder deleted it after the session. Five Bash calls were denied by the permission allowlist (heredoc python, git stash, a pipeline); the session worked around them.",
-    "Isolation: fresh CLAUDE_CONFIG_DIR, setting sources 'project', no MCP servers. Built-in skills, including claude-api, were available in both conditions; the session did not invoke any skill."
+    "Isolation: fresh CLAUDE_CONFIG_DIR, setting sources 'project', no MCP servers. Built-in skills, including claude-api, were available in both conditions; the session did not invoke any skill.",
+    "Cost cross-check (corrected 2026-12-25): with Sonnet 5.5 cache reads at $0.10 per MTok, the modelUsage tokens give exactly Claude Code's $0.1974702. An earlier note reported a 25% gap; it came from a pricing bug in this kit (cache reads at 0.1x input for every model), now fixed."
   ]
 }

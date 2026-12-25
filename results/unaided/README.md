@@ -117,17 +117,19 @@ stop-and-ask rule or measure behaviour.
 
 | Session | Claude Code reported | Cross-check at this kit's list prices | Turns | Wall |
 | --- | --- | --- | --- | --- |
-| U0 | $0.1975 | $0.2472 | 20 | 202 s |
-| U1 | $0.2410 | $0.2990 | 25 | 145 s |
+| U0 | $0.1975 | $0.1975 | 20 | 202 s |
+| U1 | $0.2410 | $0.2410 | 25 | 145 s |
 | U0 behaviour arm (30 Haiku 4.5 calls) | | $0.0269 | | |
 | U1 behaviour arm (30 Haiku 4.5 calls) | | $0.0270 | | |
 
-- The cross-check applies `src/o2c/pricing.py` (Sonnet 5.5 at $2 / $10 per MTok, cache read
-  0.1x, 5-minute cache write 1.25x) to the token counts in `modelUsage`. It comes out about 25%
-  above Claude Code's figure in both sessions. The ratio is consistent, which suggests a rate
-  difference rather than missing tokens; the reason was not established.
-- The ledger records Claude Code's figure: $0.4924 reported for the whole experiment. At the
-  cross-check prices the experiment comes to $0.6001.
+- The cross-check applies `src/o2c/pricing.py` to the token counts in `modelUsage`. It reproduces
+  Claude Code's figures exactly ($0.1974702 and $0.2409664).
+- The first cross-check came out about 25% higher ($0.2472 and $0.2990). The cause was a bug in
+  this kit's pricing: it billed cache reads at 0.1x input for every model. Sonnet 5.5 cache reads
+  are $0.10 per MTok, not $0.20 (claude-api skill, Sonnet 5.5 section). `pricing.py` now has a
+  per-model cache-read price, with a test that reproduces both session costs. The sweeps had no
+  cache reads, so their costs are unchanged.
+- The ledger records Claude Code's figure: $0.4924 for the whole experiment.
 - Hard stop for the experiment: $2.09.
 
 ## Deviations from the plan
@@ -140,3 +142,6 @@ stop-and-ask rule or measure behaviour.
   `U0/meta.json` notes; the script now redacts decoded strings.
 - U0 wrote a helper script to `/tmp/claude-1000/migrate.py`, Claude Code's temp directory, outside
   its working directory. The builder deleted it after the session.
+- The scorer's `pytest.txt` for both sessions contained the local user name in a
+  `/tmp/pytest-of-<user>/` path. It was replaced with `[REDACTED:user]` after the run, and the
+  script now redacts it.
